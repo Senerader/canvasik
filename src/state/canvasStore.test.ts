@@ -1,10 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { CANVAS_PRESETS } from '../domain/presets';
+import { clearSavedDocument, loadSavedDocument, saveDocument } from '../features/persistence/persistence';
 import { useCanvasStore } from './canvasStore';
 
 describe('canvas store', () => {
   beforeEach(() => {
     useCanvasStore.setState({ document: null, error: null });
+    clearSavedDocument();
   });
 
   it('starts from a preset and updates background', () => {
@@ -28,5 +30,55 @@ describe('canvas store', () => {
     useCanvasStore.getState().deleteSelected();
 
     expect(useCanvasStore.getState().document?.objects).toEqual([]);
+  });
+
+  it('persists document mutations', () => {
+    useCanvasStore.getState().startFromPreset(CANVAS_PRESETS.landscape);
+    useCanvasStore.getState().setBackground('color', '#123456');
+
+    expect(loadSavedDocument()).toMatchObject({
+      width: 1440,
+      height: 1080,
+      backgroundMode: 'color',
+      backgroundColor: '#123456',
+    });
+  });
+
+  it('hydrates a saved document', () => {
+    const savedDocument = {
+      width: 1920,
+      height: 1080,
+      backgroundMode: 'transparent' as const,
+      backgroundColor: '#ffffff',
+      objects: [],
+      selectedObjectId: null,
+    };
+
+    saveDocument(savedDocument);
+    useCanvasStore.getState().hydrate();
+
+    expect(useCanvasStore.getState().document).toEqual(savedDocument);
+  });
+
+  it('updates the selected object and brings it forward', () => {
+    useCanvasStore.getState().startFromPreset(CANVAS_PRESETS.square);
+    useCanvasStore.getState().addText({ text: 'Back', x: 10, y: 20, fontSize: 40, fill: '#222222' });
+    const backId = useCanvasStore.getState().document?.selectedObjectId;
+    if (!backId) throw new Error('Expected first text object to be selected');
+
+    useCanvasStore.getState().addText({ text: 'Front', x: 80, y: 90, fontSize: 32, fill: '#444444' });
+    useCanvasStore.getState().select(backId);
+    useCanvasStore.getState().updateSelected({ text: 'Updated', x: 30 });
+    useCanvasStore.getState().bringSelectedForward();
+
+    const objects = useCanvasStore.getState().document?.objects ?? [];
+    expect(objects).toHaveLength(2);
+    expect(objects[1]).toMatchObject({
+      id: backId,
+      text: 'Updated',
+      x: 30,
+      zIndex: 1,
+    });
+    expect(useCanvasStore.getState().document?.selectedObjectId).toBe(backId);
   });
 });
