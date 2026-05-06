@@ -44,8 +44,15 @@ export function fitWithinCanvas(image: Size, canvas: Size): Size {
 export function fileToDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result));
+    reader.onload = () => {
+      if (typeof reader.result !== 'string') {
+        reject(new Error('Failed to read image file.'));
+        return;
+      }
+      resolve(reader.result);
+    };
     reader.onerror = () => reject(new Error('Failed to read image file.'));
+    reader.onabort = () => reject(new Error('Image file read was aborted.'));
     reader.readAsDataURL(file);
   });
 }
