@@ -27,18 +27,22 @@ export interface TextObject extends BaseCanvasObject {
 
 export type CanvasObject = ImageObject | TextObject;
 
-export type CanvasObjectPatch = Partial<{
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-  rotation: number;
-  src: string;
-  mimeType: string;
-  text: string;
-  fontSize: number;
-  fill: string;
-}>;
+export type CommonObjectPatch = Partial<Pick<BaseCanvasObject, 'x' | 'y' | 'width' | 'height' | 'rotation'>>;
+
+export type ImageObjectPatch = CommonObjectPatch &
+  Partial<Pick<ImageObject, 'src' | 'mimeType'>> & {
+    text?: never;
+    fontSize?: never;
+    fill?: never;
+  };
+
+export type TextObjectPatch = CommonObjectPatch &
+  Partial<Pick<TextObject, 'text' | 'fontSize' | 'fill'>> & {
+    src?: never;
+    mimeType?: never;
+  };
+
+export type CanvasObjectPatch = ImageObjectPatch | TextObjectPatch;
 
 export interface CanvasDocument {
   width: number;
@@ -72,6 +76,31 @@ const normalizeZ = (objects: CanvasObject[]): CanvasObject[] =>
   objects.map((object, index) => ({ ...object, zIndex: index }));
 
 const nextZ = (doc: CanvasDocument) => doc.objects.length;
+
+const pickCommonPatch = (patch: CanvasObjectPatch): CommonObjectPatch => {
+  const safePatch: CommonObjectPatch = {};
+  if (patch.x !== undefined) safePatch.x = patch.x;
+  if (patch.y !== undefined) safePatch.y = patch.y;
+  if (patch.width !== undefined) safePatch.width = patch.width;
+  if (patch.height !== undefined) safePatch.height = patch.height;
+  if (patch.rotation !== undefined) safePatch.rotation = patch.rotation;
+  return safePatch;
+};
+
+const pickImagePatch = (patch: CanvasObjectPatch): ImageObjectPatch => {
+  const safePatch: ImageObjectPatch = { ...pickCommonPatch(patch) };
+  if (patch.src !== undefined) safePatch.src = patch.src;
+  if (patch.mimeType !== undefined) safePatch.mimeType = patch.mimeType;
+  return safePatch;
+};
+
+const pickTextPatch = (patch: CanvasObjectPatch): TextObjectPatch => {
+  const safePatch: TextObjectPatch = { ...pickCommonPatch(patch) };
+  if (patch.text !== undefined) safePatch.text = patch.text;
+  if (patch.fontSize !== undefined) safePatch.fontSize = patch.fontSize;
+  if (patch.fill !== undefined) safePatch.fill = patch.fill;
+  return safePatch;
+};
 
 export function createDocument(preset: CanvasPreset): CanvasDocument {
   return {
@@ -126,7 +155,10 @@ export function updateObject(
 ): CanvasDocument {
   return {
     ...doc,
-    objects: doc.objects.map((object) => (object.id === id ? ({ ...object, ...patch } as CanvasObject) : object)),
+    objects: doc.objects.map((object): CanvasObject => {
+      if (object.id !== id) return object;
+      return object.type === 'image' ? { ...object, ...pickImagePatch(patch) } : { ...object, ...pickTextPatch(patch) };
+    }),
   };
 }
 
@@ -139,7 +171,8 @@ export function deleteObject(doc: CanvasDocument, id: string): CanvasDocument {
 }
 
 export function selectObject(doc: CanvasDocument, id: string | null): CanvasDocument {
-  return { ...doc, selectedObjectId: id };
+  if (id === null) return { ...doc, selectedObjectId: null };
+  return { ...doc, selectedObjectId: doc.objects.some((object) => object.id === id) ? id : null };
 }
 
 export function bringForward(doc: CanvasDocument, id: string): CanvasDocument {
