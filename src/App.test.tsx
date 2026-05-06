@@ -28,9 +28,9 @@ describe('App', () => {
 
     await userEvent.click(screen.getByRole('button', { name: /9:16/i }));
 
-    const stage = document.querySelector('.konvajs-content');
-    expect(stage).toBeInTheDocument();
-    expect(stage).toHaveStyle({ width: '1080px', height: '1920px' });
+    const preview = screen.getByLabelText('Canvas preview');
+    expect(preview).toBeInTheDocument();
+    expect(preview.querySelector('.konvajs-content')).toHaveStyle({ width: '1080px', height: '1920px' });
   });
 
   it('hydrates a saved document into the editor', async () => {

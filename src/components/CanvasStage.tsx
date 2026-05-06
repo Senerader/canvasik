@@ -5,16 +5,26 @@ import { useCanvasStore } from '../state/canvasStore';
 import { SelectionTransformer } from './SelectionTransformer';
 
 function useHtmlImage(src: string) {
-  const [image, setImage] = useState<HTMLImageElement | null>(null);
+  const [loadedImage, setLoadedImage] = useState<{ image: HTMLImageElement; src: string } | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
     const next = new Image();
-    next.onload = () => setImage(next);
+    next.onload = () => {
+      if (!cancelled) setLoadedImage({ image: next, src });
+    };
+    next.onerror = () => {
+      if (!cancelled) setLoadedImage(null);
+    };
     next.src = src;
-    return () => setImage(null);
+    return () => {
+      cancelled = true;
+      next.onload = null;
+      next.onerror = null;
+    };
   }, [src]);
 
-  return image;
+  return loadedImage?.src === src ? loadedImage.image : null;
 }
 
 function CanvasImage({ object }: { object: ImageObject }) {
@@ -105,7 +115,7 @@ export function CanvasStage() {
   if (!document) return null;
 
   return (
-    <div className="stage-frame">
+    <div className="stage-frame" role="region" aria-label="Canvas preview">
       <Stage
         width={document.width}
         height={document.height}
