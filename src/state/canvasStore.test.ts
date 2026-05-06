@@ -81,4 +81,23 @@ describe('canvas store', () => {
     });
     expect(useCanvasStore.getState().document?.selectedObjectId).toBe(backId);
   });
+
+  it('sends the selected object backward', () => {
+    useCanvasStore.getState().startFromPreset(CANVAS_PRESETS.square);
+    useCanvasStore.getState().addText({ text: 'Back', x: 10, y: 20, fontSize: 40, fill: '#222222' });
+    useCanvasStore.getState().addText({ text: 'Front', x: 80, y: 90, fontSize: 32, fill: '#444444' });
+    const frontId = useCanvasStore.getState().document?.selectedObjectId;
+    if (!frontId) throw new Error('Expected second text object to be selected');
+
+    useCanvasStore.getState().sendSelectedBackward();
+
+    const objects = useCanvasStore.getState().document?.objects ?? [];
+    expect(objects).toHaveLength(2);
+    expect(objects[0]).toMatchObject({
+      id: frontId,
+      text: 'Front',
+      zIndex: 0,
+    });
+    expect(useCanvasStore.getState().document?.selectedObjectId).toBe(frontId);
+  });
 });
