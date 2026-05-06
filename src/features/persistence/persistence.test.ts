@@ -23,6 +23,20 @@ describe('document persistence', () => {
     expect(localStorage.getItem('canvasik:last-document')).toBeNull();
   });
 
+  it('clears parseable data missing required document fields', () => {
+    localStorage.setItem('canvasik:last-document', JSON.stringify({ width: 100, height: 100, objects: [] }));
+
+    expect(loadSavedDocument()).toBeNull();
+    expect(localStorage.getItem('canvasik:last-document')).toBeNull();
+  });
+
+  it('clears empty-string corrupt data', () => {
+    localStorage.setItem('canvasik:last-document', '');
+
+    expect(loadSavedDocument()).toBeNull();
+    expect(localStorage.getItem('canvasik:last-document')).toBeNull();
+  });
+
   it('clears saved data', () => {
     saveDocument(createDocument(CANVAS_PRESETS.square));
     clearSavedDocument();

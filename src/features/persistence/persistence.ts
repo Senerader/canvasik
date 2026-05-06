@@ -6,12 +6,19 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
 
+function isBackgroundMode(value: unknown): value is CanvasDocument['backgroundMode'] {
+  return value === 'white' || value === 'color' || value === 'transparent';
+}
+
 function isCanvasDocument(value: unknown): value is CanvasDocument {
   return (
     isRecord(value) &&
     typeof value.width === 'number' &&
     typeof value.height === 'number' &&
-    Array.isArray(value.objects)
+    isBackgroundMode(value.backgroundMode) &&
+    typeof value.backgroundColor === 'string' &&
+    Array.isArray(value.objects) &&
+    (value.selectedObjectId === null || typeof value.selectedObjectId === 'string')
   );
 }
 
@@ -21,7 +28,7 @@ export function saveDocument(doc: CanvasDocument): void {
 
 export function loadSavedDocument(): CanvasDocument | null {
   const raw = localStorage.getItem(STORAGE_KEY);
-  if (!raw) return null;
+  if (raw === null) return null;
 
   try {
     const parsed = JSON.parse(raw);
