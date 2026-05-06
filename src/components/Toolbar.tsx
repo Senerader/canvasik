@@ -19,7 +19,7 @@ export function Toolbar({
 }: ToolbarProps) {
   return (
     <>
-      <div className="floating-toolbar top-toolbar">
+      <div className="floating-toolbar top-toolbar" role="toolbar" aria-label="Canvas actions">
         <button type="button" onClick={onPickFile}>
           Image
         </button>
@@ -32,7 +32,7 @@ export function Toolbar({
       </div>
 
       {hasSelection ? (
-        <div className="floating-toolbar selection-toolbar">
+        <div className="floating-toolbar selection-toolbar" role="toolbar" aria-label="Selected object actions">
           <button type="button" onClick={onSendBackward}>
             Back
           </button>
