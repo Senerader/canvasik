@@ -1,6 +1,6 @@
 export const SUPPORTED_IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif', 'image/svg+xml']);
 
-const EXTENSION_TYPES: Record<string, string> = {
+export const EXTENSION_IMAGE_TYPES: Record<string, string> = {
   png: 'image/png',
   jpg: 'image/jpeg',
   jpeg: 'image/jpeg',
@@ -23,9 +23,10 @@ export interface ImportedImage {
 
 export function getSupportedImageType(file: File): string | null {
   if (SUPPORTED_IMAGE_TYPES.has(file.type)) return file.type;
+  if (file.type) return null;
   const extension = file.name.split('.').pop()?.toLowerCase();
   if (!extension) return null;
-  return EXTENSION_TYPES[extension] ?? null;
+  return EXTENSION_IMAGE_TYPES[extension] ?? null;
 }
 
 export function isSupportedImageFile(file: File): boolean {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fitWithinCanvas, getSupportedImageType, isSupportedImageFile } from './imageImport';
+import { EXTENSION_IMAGE_TYPES, fitWithinCanvas, getSupportedImageType, isSupportedImageFile } from './imageImport';
 
 describe('image import helpers', () => {
   it.each([
@@ -18,6 +18,23 @@ describe('image import helpers', () => {
   it('falls back from missing MIME to extension', () => {
     const svg = new File(['<svg></svg>'], 'icon.svg', { type: '' });
     expect(getSupportedImageType(svg)).toBe('image/svg+xml');
+  });
+
+  it('does not fall back to extension for unsupported MIME types', () => {
+    const fakePng = new File(['x'], 'fake.png', { type: 'application/pdf' });
+    expect(getSupportedImageType(fakePng)).toBeNull();
+    expect(isSupportedImageFile(fakePng)).toBe(false);
+  });
+
+  it('exports the supported extension fallback map', () => {
+    expect(EXTENSION_IMAGE_TYPES).toEqual({
+      png: 'image/png',
+      jpg: 'image/jpeg',
+      jpeg: 'image/jpeg',
+      webp: 'image/webp',
+      gif: 'image/gif',
+      svg: 'image/svg+xml',
+    });
   });
 
   it('fits oversized media within canvas bounds', () => {
