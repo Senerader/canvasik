@@ -23,19 +23,14 @@ describe('App', () => {
     expect(screen.getByRole('button', { name: /PNG/i })).toBeInTheDocument();
   });
 
-  it('sizes the preview from the selected preset aspect ratio', async () => {
+  it('renders the stage at the selected preset size', async () => {
     render(<App />);
 
     await userEvent.click(screen.getByRole('button', { name: /9:16/i }));
 
-    const preview = screen.getByLabelText('Canvas preview');
-    expect(preview.style.getPropertyValue('--canvas-ratio')).toBe('1080 / 1920');
-    expect(preview.style.getPropertyValue('--canvas-preview-width')).toBe(
-      'min(82vw, 960px, calc(56.25vh - 99px))',
-    );
-    expect(preview.style.getPropertyValue('--canvas-preview-height')).toBe(
-      'min(145.7778vw, 1706.6667px, calc(100vh - 176px))',
-    );
+    const stage = document.querySelector('.konvajs-content');
+    expect(stage).toBeInTheDocument();
+    expect(stage).toHaveStyle({ width: '1080px', height: '1920px' });
   });
 
   it('hydrates a saved document into the editor', async () => {
