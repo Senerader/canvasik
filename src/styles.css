@@ -118,6 +118,36 @@ select {
   background: #edf0f5;
 }
 
+.toolbar-field {
+  align-items: center;
+  color: #3f4654;
+  display: inline-flex;
+  font-size: 0.8125rem;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 6px;
+}
+
+.toolbar-field input[type="number"] {
+  background: #ffffff;
+  border: 1px solid #cfd6e0;
+  border-radius: 6px;
+  color: #252a35;
+  height: 28px;
+  padding: 0 6px;
+  width: 64px;
+}
+
+.toolbar-field input[type="color"] {
+  background: transparent;
+  border: 1px solid #cfd6e0;
+  border-radius: 6px;
+  cursor: pointer;
+  height: 28px;
+  padding: 2px;
+  width: 34px;
+}
+
 .top-toolbar {
   left: 50%;
   top: 20px;
@@ -148,6 +178,7 @@ select {
   max-width: min(92vw, 1100px);
   max-height: 78vh;
   overflow: auto;
+  position: relative;
   border: 1px solid #cfd6e0;
   background-color: #c9ced8;
   background-image:
@@ -163,4 +194,27 @@ select {
 .konva-stage {
   display: block;
   background: transparent;
+}
+
+.inline-text-editor {
+  background: rgb(255 255 255 / 86%);
+  border: 1px solid #7d8798;
+  border-radius: 4px;
+  box-shadow: 0 8px 24px rgb(15 23 42 / 16%);
+  line-height: 1.2;
+  min-height: 1.5em;
+  min-width: 220px;
+  outline: 0;
+  overflow: hidden;
+  padding: 4px 6px;
+  position: absolute;
+  resize: both;
+  z-index: 20;
+}
+
+.inline-text-editor:focus {
+  border-color: #2563eb;
+  box-shadow:
+    0 0 0 3px rgb(37 99 235 / 18%),
+    0 8px 24px rgb(15 23 42 / 16%);
 }

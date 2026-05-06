@@ -1,8 +1,13 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { Image as KonvaImage, Layer, Rect, Stage, Text } from 'react-konva';
 import type { CanvasObject, ImageObject } from '../domain/document';
 import { useCanvasStore } from '../state/canvasStore';
 import { SelectionTransformer } from './SelectionTransformer';
+
+interface CanvasStageProps {
+  onCanvasClick: (point: { x: number; y: number }) => void;
+  children?: ReactNode;
+}
 
 function useHtmlImage(src: string) {
   const [loadedImage, setLoadedImage] = useState<{ image: HTMLImageElement; src: string } | null>(null);
@@ -103,7 +108,7 @@ function CanvasObjectNode({ object }: { object: CanvasObject }) {
   );
 }
 
-export function CanvasStage() {
+export function CanvasStage({ onCanvasClick, children }: CanvasStageProps) {
   const document = useCanvasStore((state) => state.document);
   const select = useCanvasStore((state) => state.select);
 
@@ -121,7 +126,11 @@ export function CanvasStage() {
         height={document.height}
         className="konva-stage"
         onMouseDown={(event) => {
-          if (event.target === event.target.getStage()) select(null);
+          if (event.target === event.target.getStage()) {
+            select(null);
+            const pointer = event.target.getStage()?.getPointerPosition();
+            if (pointer) onCanvasClick(pointer);
+          }
         }}
       >
         <Layer>
@@ -141,6 +150,7 @@ export function CanvasStage() {
           <SelectionTransformer />
         </Layer>
       </Stage>
+      {children}
     </div>
   );
 }

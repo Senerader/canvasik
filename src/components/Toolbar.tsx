@@ -1,5 +1,9 @@
 interface ToolbarProps {
   hasSelection: boolean;
+  fontSize: number;
+  textColor: string;
+  onFontSizeChange: (fontSize: number) => void;
+  onTextColorChange: (color: string) => void;
   onPickFile: () => void;
   onDownload: () => void;
   onCopy: () => void;
@@ -10,6 +14,10 @@ interface ToolbarProps {
 
 export function Toolbar({
   hasSelection,
+  fontSize,
+  textColor,
+  onFontSizeChange,
+  onTextColorChange,
   onPickFile,
   onDownload,
   onCopy,
@@ -29,6 +37,27 @@ export function Toolbar({
         <button type="button" onClick={onDownload}>
           PNG
         </button>
+        <label className="toolbar-field">
+          <span>Size</span>
+          <input
+            type="number"
+            min="8"
+            max="240"
+            step="1"
+            value={fontSize}
+            aria-label="Text size"
+            onChange={(event) => onFontSizeChange(Number(event.target.value))}
+          />
+        </label>
+        <label className="toolbar-field">
+          <span>Color</span>
+          <input
+            type="color"
+            value={textColor}
+            aria-label="Text color"
+            onChange={(event) => onTextColorChange(event.target.value)}
+          />
+        </label>
       </div>
 
       {hasSelection ? (
