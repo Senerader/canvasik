@@ -19,15 +19,24 @@ export function InlineTextEditor({
 }: InlineTextEditorProps) {
   const [value, setValue] = useState('');
   const ref = useRef<HTMLTextAreaElement | null>(null);
+  const finishedRef = useRef(false);
 
   useEffect(() => {
     ref.current?.focus();
   }, []);
 
   const commit = () => {
+    if (finishedRef.current) return;
+    finishedRef.current = true;
     const trimmed = value.trim();
     if (trimmed) onCommit(trimmed);
     else onCancel();
+  };
+
+  const cancel = () => {
+    if (finishedRef.current) return;
+    finishedRef.current = true;
+    onCancel();
   };
 
   return (
@@ -40,13 +49,13 @@ export function InlineTextEditor({
       onChange={(event) => setValue(event.target.value)}
       onBlur={commit}
       onKeyDown={(event) => {
-        if (event.key === 'Enter' && !event.shiftKey) {
+        if (event.key === 'Enter') {
           event.preventDefault();
           commit();
         }
         if (event.key === 'Escape') {
           event.preventDefault();
-          onCancel();
+          cancel();
         }
       }}
     />

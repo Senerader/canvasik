@@ -128,6 +128,10 @@ export function CanvasStage({ onCanvasClick, children }: CanvasStageProps) {
         onMouseDown={(event) => {
           if (event.target === event.target.getStage()) {
             select(null);
+          }
+        }}
+        onClick={(event) => {
+          if (event.target === event.target.getStage()) {
             const pointer = event.target.getStage()?.getPointerPosition();
             if (pointer) onCanvasClick(pointer);
           }

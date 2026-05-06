@@ -4,6 +4,11 @@ import { CanvasStage } from './CanvasStage';
 import { InlineTextEditor } from './InlineTextEditor';
 import { Toolbar } from './Toolbar';
 
+const clampFontSize = (value: number) => {
+  if (!Number.isFinite(value)) return 8;
+  return Math.min(240, Math.max(8, Math.round(value)));
+};
+
 export function EditorShell() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [textDraft, setTextDraft] = useState<{ x: number; y: number } | null>(null);
@@ -21,9 +26,10 @@ export function EditorShell() {
   const visibleTextColor = selectedObject?.type === 'text' ? selectedObject.fill : textColor;
 
   const changeFontSize = (nextFontSize: number) => {
-    setFontSize(nextFontSize);
+    const clampedFontSize = clampFontSize(nextFontSize);
+    setFontSize(clampedFontSize);
     if (selectedObject?.type === 'text') {
-      updateSelected({ fontSize: nextFontSize, height: nextFontSize * 1.3 });
+      updateSelected({ fontSize: clampedFontSize, height: clampedFontSize * 1.3 });
     }
   };
 

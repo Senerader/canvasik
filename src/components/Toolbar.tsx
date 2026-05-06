@@ -46,7 +46,7 @@ export function Toolbar({
             step="1"
             value={fontSize}
             aria-label="Text size"
-            onChange={(event) => onFontSizeChange(Number(event.target.value))}
+            onChange={(event) => onFontSizeChange(event.currentTarget.valueAsNumber)}
           />
         </label>
         <label className="toolbar-field">
