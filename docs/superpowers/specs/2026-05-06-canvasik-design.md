@@ -32,7 +32,8 @@ Out of scope:
 - Complex effects such as shadows, outlines, gradients, filters, and blend modes.
 - JSON project export/import.
 - Multi-page documents.
-- Video, SVG, PDF, PSD, and animated media editing.
+- Video, PDF, PSD, and animated media editing.
+- Editing internal SVG paths, groups, text, or styles.
 
 ## Canvas Presets
 
@@ -71,6 +72,7 @@ Supported first-version formats:
 - `JPEG` / `JPG`
 - `WEBP`
 - `GIF`
+- `SVG`
 
 Transparency handling:
 
@@ -78,6 +80,7 @@ Transparency handling:
 - Transparent pixels must remain transparent inside the editor and in transparent-background export.
 - JPEG is always opaque because the format has no alpha channel.
 - GIF is imported as a static image in the first version.
+- SVG is imported as a static image object. Canvasik does not expose or edit internal SVG paths, text, groups, or styles. Transparent SVG regions remain transparent when the browser-rendered image includes alpha.
 
 Large images are accepted, but they are initially scaled down to fit within the current canvas bounds.
 
@@ -279,4 +282,5 @@ Manual checks should include:
 - PNG with transparency remains transparent in the editor.
 - Transparent export keeps transparent canvas pixels transparent.
 - JPEG imports as opaque.
+- SVG imports as a static object and exports correctly to PNG.
 - Autosave restores the last canvas after reload.
