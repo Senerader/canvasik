@@ -21,6 +21,8 @@ export interface ImportedImage {
   height: number;
 }
 
+export type CanvasSizeInput = Size | (() => Size);
+
 export function getSupportedImageType(file: File): string | null {
   if (SUPPORTED_IMAGE_TYPES.has(file.type)) return file.type;
   if (file.type) return null;
@@ -39,6 +41,10 @@ export function fitWithinCanvas(image: Size, canvas: Size): Size {
     width: Math.max(1, Math.round(image.width * scale)),
     height: Math.max(1, Math.round(image.height * scale)),
   };
+}
+
+function resolveCanvasSize(canvas: CanvasSizeInput): Size {
+  return typeof canvas === 'function' ? canvas() : canvas;
 }
 
 export function fileToDataUrl(file: File): Promise<string> {
@@ -67,13 +73,13 @@ export function decodeImage(src: string): Promise<Size> {
   });
 }
 
-export async function importImageFile(file: File, canvas: Size): Promise<ImportedImage> {
+export async function importImageFile(file: File, canvas: CanvasSizeInput): Promise<ImportedImage> {
   const mimeType = getSupportedImageType(file);
   if (!mimeType) throw new Error('Unsupported image format.');
 
   const src = await fileToDataUrl(file);
   const naturalSize = await decodeImage(src);
-  const fittedSize = fitWithinCanvas(naturalSize, canvas);
+  const fittedSize = fitWithinCanvas(naturalSize, resolveCanvasSize(canvas));
 
   return {
     src,

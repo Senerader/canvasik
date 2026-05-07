@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
@@ -37,6 +37,45 @@ function stubImageImportDecode(size: { width: number; height: number }) {
 
   vi.stubGlobal('FileReader', MockFileReader);
   vi.stubGlobal('Image', MockImage);
+}
+
+function stubDeferredImageImportDecode(size: { width: number; height: number }) {
+  const pendingImages: MockImage[] = [];
+
+  class MockFileReader {
+    result: FileReader['result'] = null;
+    onload: (() => void) | null = null;
+    onerror: (() => void) | null = null;
+    onabort: (() => void) | null = null;
+
+    readAsDataURL(file: Blob): void {
+      const imageFile = file instanceof File ? file : new File([file], 'asset.png', { type: 'image/png' });
+      this.result = `data:${imageFile.type};base64,${imageFile.name}`;
+      this.onload?.();
+    }
+  }
+
+  class MockImage {
+    onload: (() => void) | null = null;
+    onerror: (() => void) | null = null;
+    naturalWidth = size.width;
+    naturalHeight = size.height;
+    width = size.width;
+    height = size.height;
+
+    set src(_src: string) {
+      pendingImages.push(this);
+    }
+  }
+
+  vi.stubGlobal('FileReader', MockFileReader);
+  vi.stubGlobal('Image', MockImage);
+  return {
+    getPendingImageCount: () => pendingImages.length,
+    resolveNextImage: () => {
+      pendingImages.shift()?.onload?.();
+    },
+  };
 }
 
 describe('App', () => {
@@ -297,6 +336,54 @@ describe('App', () => {
     expect(fileInput.value).toBe('');
   });
 
+  it('uses current canvas dimensions when a deferred image import resolves', async () => {
+    const { getPendingImageCount, resolveNextImage } = stubDeferredImageImportDecode({ width: 1200, height: 600 });
+    render(<App />);
+
+    await userEvent.click(screen.getByRole('button', { name: /1:1/i }));
+
+    const fileInput = document.querySelector<HTMLInputElement>('input[type="file"]');
+    if (!fileInput) throw new Error('Expected hidden image file input');
+    const file = new File(['png'], 'deferred.png', { type: 'image/png' });
+    fireEvent.change(fileInput, { target: { files: [file] } });
+
+    await waitFor(() => expect(getPendingImageCount()).toBe(1));
+    act(() => {
+      useCanvasStore.getState().resizeCanvas(500, 500);
+      resolveNextImage();
+    });
+
+    await waitFor(() => expect(useCanvasStore.getState().document?.objects).toHaveLength(1));
+    expect(useCanvasStore.getState().document?.objects[0]).toMatchObject({
+      type: 'image',
+      src: 'data:image/png;base64,deferred.png',
+      x: 0,
+      y: 125,
+      width: 500,
+      height: 250,
+    });
+  });
+
+  it('keeps a mixed import batch error visible when a later file succeeds', async () => {
+    stubImageImportDecode({ width: 320, height: 240 });
+    render(<App />);
+
+    await userEvent.click(screen.getByRole('button', { name: /1:1/i }));
+
+    const fileInput = document.querySelector<HTMLInputElement>('input[type="file"]');
+    if (!fileInput) throw new Error('Expected hidden image file input');
+    const badFile = new File(['pdf'], 'asset.pdf', { type: 'application/pdf' });
+    const goodFile = new File(['png'], 'asset.png', { type: 'image/png' });
+    fireEvent.change(fileInput, { target: { files: [badFile, goodFile] } });
+
+    await waitFor(() => expect(useCanvasStore.getState().document?.objects).toHaveLength(1));
+    expect(screen.getByRole('alert')).toHaveTextContent('Unsupported image format.');
+    expect(useCanvasStore.getState().document?.objects[0]).toMatchObject({
+      type: 'image',
+      src: 'data:image/png;base64,asset.png',
+    });
+  });
+
   it('imports dropped image files and prevents browser navigation', async () => {
     stubImageImportDecode({ width: 1200, height: 600 });
     render(<App />);
@@ -340,6 +427,35 @@ describe('App', () => {
       y: 420,
       width: 320,
       height: 240,
+    });
+  });
+
+  it('imports pasted clipboard image items', async () => {
+    stubImageImportDecode({ width: 320, height: 240 });
+    render(<App />);
+
+    await userEvent.click(screen.getByRole('button', { name: /1:1/i }));
+
+    const file = new File(['png'], 'clipboard-item.png', { type: 'image/png' });
+    const pasteEvent = new Event('paste') as ClipboardEvent;
+    Object.defineProperty(pasteEvent, 'clipboardData', {
+      value: {
+        files: [],
+        items: [
+          {
+            kind: 'file',
+            getAsFile: () => file,
+          },
+        ],
+      },
+    });
+    window.dispatchEvent(pasteEvent);
+
+    await waitFor(() => expect(useCanvasStore.getState().document?.objects).toHaveLength(1));
+    expect(useCanvasStore.getState().document?.objects[0]).toMatchObject({
+      type: 'image',
+      src: 'data:image/png;base64,clipboard-item.png',
+      mimeType: 'image/png',
     });
   });
 

@@ -5,9 +5,23 @@ import { CanvasStage } from './CanvasStage';
 import { InlineTextEditor } from './InlineTextEditor';
 import { Toolbar } from './Toolbar';
 
+const unsupportedImageMessage = 'Unsupported image format.';
+
 const clampFontSize = (value: number) => {
   if (!Number.isFinite(value)) return 8;
   return Math.min(240, Math.max(8, Math.round(value)));
+};
+
+const getClipboardFiles = (clipboardData: DataTransfer | null): File[] => {
+  if (!clipboardData) return [];
+
+  const files = Array.from(clipboardData.files);
+  if (files.length > 0) return files;
+
+  return Array.from(clipboardData.items)
+    .filter((item) => item.kind === 'file')
+    .map((item) => item.getAsFile())
+    .filter((file): file is File => file !== null);
 };
 
 export function EditorShell() {
@@ -45,25 +59,35 @@ export function EditorShell() {
 
   const importFiles = useCallback(
     async (files: FileList | File[]) => {
-      if (!document) return;
+      if (!useCanvasStore.getState().document) return;
+      const failures: string[] = [];
+
       for (const file of Array.from(files)) {
         try {
-          const imported = await importImageFile(file, { width: document.width, height: document.height });
+          const imported = await importImageFile(file, () => {
+            const currentDocument = useCanvasStore.getState().document;
+            if (!currentDocument) throw new Error('No canvas is open.');
+            return { width: currentDocument.width, height: currentDocument.height };
+          });
+          const currentDocument = useCanvasStore.getState().document;
+          if (!currentDocument) return;
+
           addImage({
             src: imported.src,
             mimeType: imported.mimeType,
-            x: Math.round((document.width - imported.width) / 2),
-            y: Math.round((document.height - imported.height) / 2),
+            x: Math.round((currentDocument.width - imported.width) / 2),
+            y: Math.round((currentDocument.height - imported.height) / 2),
             width: imported.width,
             height: imported.height,
           });
-          setError(null);
         } catch (error) {
-          setError(error instanceof Error ? error.message : 'Unsupported image format.');
+          failures.push(error instanceof Error ? error.message : unsupportedImageMessage);
         }
       }
+
+      setError(failures.length > 0 ? failures[0] : null);
     },
-    [addImage, document, setError],
+    [addImage, setError],
   );
 
   const changeImageFile = (event: ChangeEvent<HTMLInputElement>) => {
@@ -87,8 +111,8 @@ export function EditorShell() {
 
   useEffect(() => {
     const handlePaste = (event: ClipboardEvent) => {
-      const files = event.clipboardData?.files;
-      if (files && files.length > 0) {
+      const files = getClipboardFiles(event.clipboardData);
+      if (files.length > 0) {
         void importFiles(files);
       }
     };
