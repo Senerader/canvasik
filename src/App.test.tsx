@@ -553,6 +553,17 @@ describe('InlineTextEditor', () => {
 });
 
 describe('CanvasResizeHandles', () => {
+  it('resizes when pointer capture is unavailable', () => {
+    const onResize = vi.fn();
+    render(<CanvasResizeHandles width={200} height={160} onResize={onResize} />);
+
+    const handle = screen.getByRole('button', { name: 'Resize canvas right edge' });
+    fireEvent.pointerDown(handle, { clientX: 10, clientY: 10, pointerId: 7 });
+    fireEvent.pointerMove(handle, { clientX: 45, clientY: 10, pointerId: 7 });
+
+    expect(onResize).toHaveBeenLastCalledWith(235, 160);
+  });
+
   it('ignores non-active pointers and clears on active lost capture', () => {
     const onResize = vi.fn();
     render(<CanvasResizeHandles width={200} height={160} onResize={onResize} />);

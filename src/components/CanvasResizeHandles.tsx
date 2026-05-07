@@ -32,7 +32,7 @@ export function CanvasResizeHandles({ width, height, onResize }: CanvasResizeHan
   const startRef = useRef<ResizeStart | null>(null);
 
   const beginResize = (event: PointerEvent<HTMLButtonElement>, handle: ResizeHandle) => {
-    event.currentTarget.setPointerCapture(event.pointerId);
+    event.currentTarget.setPointerCapture?.(event.pointerId);
     startRef.current = { x: event.clientX, y: event.clientY, width, height, pointerId: event.pointerId, handle };
   };
 
