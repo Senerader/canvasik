@@ -109,6 +109,46 @@ describe('App', () => {
     expect(preview.querySelector('.konvajs-content')).toHaveStyle({ width: '1080px', height: '1920px' });
   });
 
+  it('resizes the canvas from the bottom-right handle', async () => {
+    render(<App />);
+
+    await userEvent.click(screen.getByRole('button', { name: /1:1/i }));
+
+    const handle = screen.getByRole('button', { name: 'Resize canvas bottom right corner' });
+    Object.defineProperty(handle, 'setPointerCapture', { configurable: true, value: vi.fn() });
+    fireEvent.pointerDown(handle, { clientX: 100, clientY: 200, pointerId: 1 });
+    fireEvent.pointerMove(handle, { clientX: 145, clientY: 230, pointerId: 1 });
+    fireEvent.pointerUp(handle, { pointerId: 1 });
+
+    expect(useCanvasStore.getState().document).toMatchObject({
+      width: 1125,
+      height: 1110,
+    });
+  });
+
+  it('updates canvas background mode and color from the toolbar', async () => {
+    render(<App />);
+
+    await userEvent.click(screen.getByRole('button', { name: /1:1/i }));
+
+    const modeSelect = screen.getByLabelText('Background mode');
+    const colorInput = screen.getByLabelText('Background color');
+    expect(modeSelect).toHaveValue('white');
+    expect(colorInput).toHaveValue('#ffffff');
+
+    fireEvent.change(modeSelect, { target: { value: 'transparent' } });
+    expect(useCanvasStore.getState().document).toMatchObject({
+      backgroundMode: 'transparent',
+      backgroundColor: '#ffffff',
+    });
+
+    fireEvent.change(colorInput, { target: { value: '#336699' } });
+    expect(useCanvasStore.getState().document).toMatchObject({
+      backgroundMode: 'color',
+      backgroundColor: '#336699',
+    });
+  });
+
   it('does not open the inline text editor before the canvas click completes', async () => {
     render(<App />);
 

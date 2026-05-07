@@ -138,6 +138,15 @@ select {
   width: 64px;
 }
 
+.toolbar-field select {
+  background: #ffffff;
+  border: 1px solid #cfd6e0;
+  border-radius: 6px;
+  color: #252a35;
+  height: 28px;
+  padding: 0 6px;
+}
+
 .toolbar-field input[type="color"] {
   background: transparent;
   border: 1px solid #cfd6e0;
@@ -189,6 +198,68 @@ select {
   background-position: 0 0, 0 10px, 10px -10px, -10px 0;
   background-size: 20px 20px;
   box-shadow: 0 18px 50px rgb(15 23 42 / 16%);
+}
+
+.stage-wrap {
+  position: relative;
+}
+
+.canvas-resize-handle {
+  position: absolute;
+  z-index: 12;
+  width: 18px;
+  height: 18px;
+  border: 2px solid #2f6fed;
+  border-radius: 50%;
+  background: #ffffff;
+}
+
+.canvas-resize-handle-top {
+  top: -9px;
+  left: 50%;
+  cursor: ns-resize;
+}
+
+.canvas-resize-handle-right {
+  top: 50%;
+  right: -9px;
+  cursor: ew-resize;
+}
+
+.canvas-resize-handle-bottom {
+  bottom: -9px;
+  left: 50%;
+  cursor: ns-resize;
+}
+
+.canvas-resize-handle-left {
+  top: 50%;
+  left: -9px;
+  cursor: ew-resize;
+}
+
+.canvas-resize-handle-top-left {
+  top: -9px;
+  left: -9px;
+  cursor: nwse-resize;
+}
+
+.canvas-resize-handle-top-right {
+  top: -9px;
+  right: -9px;
+  cursor: nesw-resize;
+}
+
+.canvas-resize-handle-bottom-right {
+  right: -9px;
+  bottom: -9px;
+  cursor: nwse-resize;
+}
+
+.canvas-resize-handle-bottom-left {
+  bottom: -9px;
+  left: -9px;
+  cursor: nesw-resize;
 }
 
 .konva-stage {

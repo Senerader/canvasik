@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import { importImageFile } from '../features/images/imageImport';
 import { useCanvasStore } from '../state/canvasStore';
+import { CanvasResizeHandles } from './CanvasResizeHandles';
 import { CanvasStage } from './CanvasStage';
 import { InlineTextEditor } from './InlineTextEditor';
 import { Toolbar } from './Toolbar';
@@ -38,6 +39,8 @@ export function EditorShell() {
   const deleteSelected = useCanvasStore((state) => state.deleteSelected);
   const bringSelectedForward = useCanvasStore((state) => state.bringSelectedForward);
   const sendSelectedBackward = useCanvasStore((state) => state.sendSelectedBackward);
+  const resizeCanvas = useCanvasStore((state) => state.resizeCanvas);
+  const setBackground = useCanvasStore((state) => state.setBackground);
   const selectedObject = document?.objects.find((object) => object.id === document.selectedObjectId) ?? null;
   const visibleFontSize = selectedObject?.type === 'text' ? selectedObject.fontSize : fontSize;
   const visibleTextColor = selectedObject?.type === 'text' ? selectedObject.fill : textColor;
@@ -137,8 +140,12 @@ export function EditorShell() {
         hasSelection={Boolean(document.selectedObjectId)}
         fontSize={visibleFontSize}
         textColor={visibleTextColor}
+        backgroundMode={document.backgroundMode}
+        backgroundColor={document.backgroundColor}
         onFontSizeChange={changeFontSize}
         onTextColorChange={changeTextColor}
+        onBackgroundModeChange={(mode) => setBackground(mode)}
+        onBackgroundColorChange={(color) => setBackground('color', color)}
         onPickFile={() => fileInputRef.current?.click()}
         onDownload={() => undefined}
         onCopy={() => undefined}
@@ -147,21 +154,24 @@ export function EditorShell() {
         onSendBackward={sendSelectedBackward}
       />
       <div className="canvas-viewport">
-        <CanvasStage onCanvasClick={setTextDraft}>
-          {textDraft ? (
-            <InlineTextEditor
-              x={textDraft.x}
-              y={textDraft.y}
-              initialFontSize={fontSize}
-              initialFill={textColor}
-              onCommit={(text) => {
-                addText({ text, x: textDraft.x, y: textDraft.y, fontSize, fill: textColor });
-                setTextDraft(null);
-              }}
-              onCancel={() => setTextDraft(null)}
-            />
-          ) : null}
-        </CanvasStage>
+        <div className="stage-wrap">
+          <CanvasStage onCanvasClick={(point) => setTextDraft(point)}>
+            {textDraft ? (
+              <InlineTextEditor
+                x={textDraft.x}
+                y={textDraft.y}
+                initialFontSize={fontSize}
+                initialFill={textColor}
+                onCommit={(text) => {
+                  addText({ text, x: textDraft.x, y: textDraft.y, fontSize, fill: textColor });
+                  setTextDraft(null);
+                }}
+                onCancel={() => setTextDraft(null)}
+              />
+            ) : null}
+          </CanvasStage>
+          <CanvasResizeHandles width={document.width} height={document.height} onResize={resizeCanvas} />
+        </div>
       </div>
       {error ? (
         <p className="toast" role="alert">

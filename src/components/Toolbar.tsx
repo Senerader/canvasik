@@ -1,9 +1,15 @@
+import type { BackgroundMode } from '../domain/document';
+
 interface ToolbarProps {
   hasSelection: boolean;
   fontSize: number;
   textColor: string;
+  backgroundMode: BackgroundMode;
+  backgroundColor: string;
   onFontSizeChange: (fontSize: number) => void;
   onTextColorChange: (color: string) => void;
+  onBackgroundModeChange: (mode: BackgroundMode) => void;
+  onBackgroundColorChange: (color: string) => void;
   onPickFile: () => void;
   onDownload: () => void;
   onCopy: () => void;
@@ -16,8 +22,12 @@ export function Toolbar({
   hasSelection,
   fontSize,
   textColor,
+  backgroundMode,
+  backgroundColor,
   onFontSizeChange,
   onTextColorChange,
+  onBackgroundModeChange,
+  onBackgroundColorChange,
   onPickFile,
   onDownload,
   onCopy,
@@ -37,6 +47,27 @@ export function Toolbar({
         <button type="button" onClick={onDownload}>
           PNG
         </button>
+        <label className="toolbar-field">
+          <span>BG</span>
+          <select
+            value={backgroundMode}
+            aria-label="Background mode"
+            onChange={(event) => onBackgroundModeChange(event.target.value as BackgroundMode)}
+          >
+            <option value="white">White</option>
+            <option value="color">Color</option>
+            <option value="transparent">Transparent</option>
+          </select>
+        </label>
+        <label className="toolbar-field">
+          <span>BG color</span>
+          <input
+            type="color"
+            value={backgroundColor}
+            aria-label="Background color"
+            onChange={(event) => onBackgroundColorChange(event.target.value)}
+          />
+        </label>
         <label className="toolbar-field">
           <span>Size</span>
           <input
