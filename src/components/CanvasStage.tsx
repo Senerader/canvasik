@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type ReactNode, type RefObject } from 'react';
+import type Konva from 'konva';
 import { Image as KonvaImage, Layer, Rect, Stage, Text } from 'react-konva';
 import type { CanvasObject, ImageObject } from '../domain/document';
 import { useCanvasStore } from '../state/canvasStore';
@@ -6,6 +7,7 @@ import { SelectionTransformer } from './SelectionTransformer';
 
 interface CanvasStageProps {
   onCanvasClick: (point: { x: number; y: number }) => void;
+  stageRef: RefObject<Konva.Stage | null>;
   children?: ReactNode;
 }
 
@@ -108,7 +110,7 @@ function CanvasObjectNode({ object }: { object: CanvasObject }) {
   );
 }
 
-export function CanvasStage({ onCanvasClick, children }: CanvasStageProps) {
+export function CanvasStage({ onCanvasClick, stageRef, children }: CanvasStageProps) {
   const document = useCanvasStore((state) => state.document);
   const select = useCanvasStore((state) => state.select);
 
@@ -122,6 +124,7 @@ export function CanvasStage({ onCanvasClick, children }: CanvasStageProps) {
   return (
     <div className="stage-frame" role="region" aria-label="Canvas preview">
       <Stage
+        ref={stageRef}
         width={document.width}
         height={document.height}
         className="konva-stage"

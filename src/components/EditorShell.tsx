@@ -1,4 +1,11 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
+import type Konva from 'konva';
+import {
+  CLIPBOARD_UNAVAILABLE_MESSAGE,
+  copyBlobToClipboard,
+  dataUrlToBlob,
+  downloadBlob,
+} from '../features/export/exportCanvas';
 import { importImageFile } from '../features/images/imageImport';
 import { useCanvasStore } from '../state/canvasStore';
 import { CanvasResizeHandles } from './CanvasResizeHandles';
@@ -27,6 +34,7 @@ const getClipboardFiles = (clipboardData: DataTransfer | null): File[] => {
 
 export function EditorShell() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const stageRef = useRef<Konva.Stage | null>(null);
   const [textDraft, setTextDraft] = useState<{ x: number; y: number } | null>(null);
   const [textColor, setTextColor] = useState('#111111');
   const [fontSize, setFontSize] = useState(48);
@@ -124,6 +132,28 @@ export function EditorShell() {
     return () => window.removeEventListener('paste', handlePaste);
   }, [importFiles]);
 
+  const exportBlob = async () => {
+    const dataUrl = stageRef.current?.toDataURL({ mimeType: 'image/png', pixelRatio: 1 });
+    if (!dataUrl) throw new Error('Canvas is not ready for export.');
+    return dataUrlToBlob(dataUrl);
+  };
+
+  const downloadPng = async () => {
+    try {
+      downloadBlob(await exportBlob(), 'canvasik.png');
+    } catch (error) {
+      setError(error instanceof Error ? error.message : 'PNG export failed.');
+    }
+  };
+
+  const copyPng = async () => {
+    try {
+      await copyBlobToClipboard(await exportBlob());
+    } catch {
+      setError(CLIPBOARD_UNAVAILABLE_MESSAGE);
+    }
+  };
+
   if (!document) return null;
 
   return (
@@ -147,15 +177,15 @@ export function EditorShell() {
         onBackgroundModeChange={(mode) => setBackground(mode)}
         onBackgroundColorChange={(color) => setBackground('color', color)}
         onPickFile={() => fileInputRef.current?.click()}
-        onDownload={() => undefined}
-        onCopy={() => undefined}
+        onDownload={downloadPng}
+        onCopy={copyPng}
         onDelete={deleteSelected}
         onBringForward={bringSelectedForward}
         onSendBackward={sendSelectedBackward}
       />
       <div className="canvas-viewport">
         <div className="stage-wrap">
-          <CanvasStage onCanvasClick={(point) => setTextDraft(point)}>
+          <CanvasStage stageRef={stageRef} onCanvasClick={(point) => setTextDraft(point)}>
             {textDraft ? (
               <InlineTextEditor
                 x={textDraft.x}
