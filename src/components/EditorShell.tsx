@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import type Konva from 'konva';
 import {
-  CLIPBOARD_UNAVAILABLE_MESSAGE,
   copyBlobToClipboard,
   dataUrlToBlob,
   downloadBlob,
+  exportStageToDataUrl,
+  getCopyPngErrorMessage,
 } from '../features/export/exportCanvas';
 import { importImageFile } from '../features/images/imageImport';
 import { useCanvasStore } from '../state/canvasStore';
@@ -133,9 +134,9 @@ export function EditorShell() {
   }, [importFiles]);
 
   const exportBlob = async () => {
-    const dataUrl = stageRef.current?.toDataURL({ mimeType: 'image/png', pixelRatio: 1 });
-    if (!dataUrl) throw new Error('Canvas is not ready for export.');
-    return dataUrlToBlob(dataUrl);
+    const stage = stageRef.current;
+    if (!stage) throw new Error('Canvas is not ready for export.');
+    return dataUrlToBlob(exportStageToDataUrl(stage));
   };
 
   const downloadPng = async () => {
@@ -149,8 +150,8 @@ export function EditorShell() {
   const copyPng = async () => {
     try {
       await copyBlobToClipboard(await exportBlob());
-    } catch {
-      setError(CLIPBOARD_UNAVAILABLE_MESSAGE);
+    } catch (error) {
+      setError(getCopyPngErrorMessage(error));
     }
   };
 

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type Konva from 'konva';
 import { Transformer } from 'react-konva';
+import { SELECTION_TRANSFORMER_NAME } from '../features/export/exportCanvas';
 import { useCanvasStore } from '../state/canvasStore';
 
 export function SelectionTransformer() {
@@ -23,6 +24,7 @@ export function SelectionTransformer() {
   return (
     <Transformer
       ref={transformerRef}
+      name={SELECTION_TRANSFORMER_NAME}
       rotateEnabled
       enabledAnchors={['top-left', 'top-right', 'bottom-left', 'bottom-right']}
       boundBoxFunc={(_, newBox) => {

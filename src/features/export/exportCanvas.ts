@@ -1,9 +1,30 @@
+import type Konva from 'konva';
+
 export const CLIPBOARD_UNAVAILABLE_MESSAGE =
   'Copy to clipboard is not available in this browser. Use PNG download.';
+export const SELECTION_TRANSFORMER_NAME = 'selection-transformer';
 
 export async function dataUrlToBlob(dataUrl: string): Promise<Blob> {
   const response = await fetch(dataUrl);
   return response.blob();
+}
+
+export function exportStageToDataUrl(stage: Konva.Stage): string {
+  const selectionNodes = Array.from(stage.find(`.${SELECTION_TRANSFORMER_NAME}`));
+  const visibilityState = selectionNodes.map((node) => ({
+    node,
+    wasVisible: node.visible(),
+  }));
+
+  visibilityState.forEach(({ node }) => node.visible(false));
+
+  try {
+    stage.draw();
+    return stage.toDataURL({ mimeType: 'image/png', pixelRatio: 1 });
+  } finally {
+    visibilityState.forEach(({ node, wasVisible }) => node.visible(wasVisible));
+    stage.draw();
+  }
 }
 
 export function downloadBlob(blob: Blob, filename: string): void {
@@ -24,4 +45,12 @@ export async function copyBlobToClipboard(blob: Blob): Promise<void> {
   }
 
   await navigator.clipboard.write([new ClipboardItemCtor({ [blob.type]: blob })]);
+}
+
+export function getCopyPngErrorMessage(error: unknown): string {
+  if (error instanceof Error && error.message === CLIPBOARD_UNAVAILABLE_MESSAGE) {
+    return CLIPBOARD_UNAVAILABLE_MESSAGE;
+  }
+
+  return error instanceof Error ? error.message : 'PNG export failed.';
 }
