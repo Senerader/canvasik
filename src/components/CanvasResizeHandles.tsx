@@ -1,4 +1,4 @@
-import { useRef, type PointerEvent } from 'react';
+import { useRef, type KeyboardEvent, type PointerEvent } from 'react';
 
 interface CanvasResizeHandlesProps {
   width: number;
@@ -19,20 +19,54 @@ const HANDLES = [
 
 type ResizeHandle = (typeof HANDLES)[number];
 
+interface ResizeStart {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  pointerId: number;
+  handle: ResizeHandle;
+}
+
 export function CanvasResizeHandles({ width, height, onResize }: CanvasResizeHandlesProps) {
-  const startRef = useRef<{ x: number; y: number; width: number; height: number; handle: ResizeHandle } | null>(null);
+  const startRef = useRef<ResizeStart | null>(null);
 
   const beginResize = (event: PointerEvent<HTMLButtonElement>, handle: ResizeHandle) => {
     event.currentTarget.setPointerCapture(event.pointerId);
-    startRef.current = { x: event.clientX, y: event.clientY, width, height, handle };
+    startRef.current = { x: event.clientX, y: event.clientY, width, height, pointerId: event.pointerId, handle };
   };
 
   const moveResize = (event: PointerEvent<HTMLButtonElement>) => {
     const start = startRef.current;
-    if (!start) return;
+    if (!start || start.pointerId !== event.pointerId) return;
     const deltaX = event.clientX - start.x;
     const deltaY = event.clientY - start.y;
     onResize(start.width + deltaX * start.handle.x, start.height + deltaY * start.handle.y);
+  };
+
+  const endResize = (event: PointerEvent<HTMLButtonElement>) => {
+    if (startRef.current?.pointerId === event.pointerId) {
+      startRef.current = null;
+    }
+  };
+
+  const keyResize = (event: KeyboardEvent<HTMLButtonElement>, handle: ResizeHandle) => {
+    const step = event.shiftKey ? 50 : 10;
+    const delta = {
+      ArrowLeft: { x: -step, y: 0 },
+      ArrowRight: { x: step, y: 0 },
+      ArrowUp: { x: 0, y: -step },
+      ArrowDown: { x: 0, y: step },
+    }[event.key];
+
+    if (!delta) return;
+
+    const nextWidth = width + delta.x * handle.x;
+    const nextHeight = height + delta.y * handle.y;
+    if (nextWidth === width && nextHeight === height) return;
+
+    event.preventDefault();
+    onResize(nextWidth, nextHeight);
   };
 
   return (
@@ -45,12 +79,10 @@ export function CanvasResizeHandles({ width, height, onResize }: CanvasResizeHan
           aria-label={handle.label}
           onPointerDown={(event) => beginResize(event, handle)}
           onPointerMove={moveResize}
-          onPointerUp={() => {
-            startRef.current = null;
-          }}
-          onPointerCancel={() => {
-            startRef.current = null;
-          }}
+          onPointerUp={endResize}
+          onPointerCancel={endResize}
+          onLostPointerCapture={endResize}
+          onKeyDown={(event) => keyResize(event, handle)}
         />
       ))}
     </>

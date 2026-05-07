@@ -1,7 +1,8 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, createEvent, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
+import { CanvasResizeHandles } from './components/CanvasResizeHandles';
 import { InlineTextEditor } from './components/InlineTextEditor';
 import { createDocument } from './domain/document';
 import { CANVAS_PRESETS } from './domain/presets';
@@ -548,5 +549,81 @@ describe('InlineTextEditor', () => {
 
     expect(onCancel).toHaveBeenCalledTimes(1);
     expect(onCommit).not.toHaveBeenCalled();
+  });
+});
+
+describe('CanvasResizeHandles', () => {
+  it('ignores non-active pointers and clears on active lost capture', () => {
+    const onResize = vi.fn();
+    render(<CanvasResizeHandles width={200} height={160} onResize={onResize} />);
+
+    const handle = screen.getByRole('button', { name: 'Resize canvas right edge' });
+    Object.defineProperty(handle, 'setPointerCapture', { configurable: true, value: vi.fn() });
+    fireEvent.pointerDown(handle, { clientX: 10, clientY: 10, pointerId: 7 });
+
+    fireEvent.pointerMove(handle, { clientX: 40, clientY: 10, pointerId: 8 });
+    expect(onResize).not.toHaveBeenCalled();
+
+    fireEvent.pointerMove(handle, { clientX: 40, clientY: 10, pointerId: 7 });
+    expect(onResize).toHaveBeenLastCalledWith(230, 160);
+
+    fireEvent.lostPointerCapture(handle, { pointerId: 8 });
+    fireEvent.pointerMove(handle, { clientX: 50, clientY: 10, pointerId: 7 });
+    expect(onResize).toHaveBeenLastCalledWith(240, 160);
+
+    fireEvent.lostPointerCapture(handle, { pointerId: 7 });
+    fireEvent.pointerMove(handle, { clientX: 60, clientY: 10, pointerId: 7 });
+    expect(onResize).toHaveBeenCalledTimes(2);
+  });
+
+  it('clears active resize on pointer cancel only for the active pointer', () => {
+    const onResize = vi.fn();
+    render(<CanvasResizeHandles width={200} height={160} onResize={onResize} />);
+
+    const handle = screen.getByRole('button', { name: 'Resize canvas bottom edge' });
+    Object.defineProperty(handle, 'setPointerCapture', { configurable: true, value: vi.fn() });
+    fireEvent.pointerDown(handle, { clientX: 10, clientY: 20, pointerId: 12 });
+
+    fireEvent.pointerCancel(handle, { pointerId: 13 });
+    fireEvent.pointerMove(handle, { clientX: 10, clientY: 45, pointerId: 12 });
+    expect(onResize).toHaveBeenLastCalledWith(200, 185);
+
+    fireEvent.pointerCancel(handle, { pointerId: 12 });
+    fireEvent.pointerMove(handle, { clientX: 10, clientY: 65, pointerId: 12 });
+    expect(onResize).toHaveBeenCalledTimes(1);
+  });
+
+  it('resizes from a left edge pointer drag', () => {
+    const onResize = vi.fn();
+    render(<CanvasResizeHandles width={300} height={200} onResize={onResize} />);
+
+    const handle = screen.getByRole('button', { name: 'Resize canvas left edge' });
+    Object.defineProperty(handle, 'setPointerCapture', { configurable: true, value: vi.fn() });
+    fireEvent.pointerDown(handle, { clientX: 200, clientY: 100, pointerId: 1 });
+    fireEvent.pointerMove(handle, { clientX: 225, clientY: 130, pointerId: 1 });
+
+    expect(onResize).toHaveBeenLastCalledWith(275, 200);
+  });
+
+  it('resizes with keyboard arrows using handle direction', () => {
+    const onResize = vi.fn();
+    render(<CanvasResizeHandles width={300} height={200} onResize={onResize} />);
+
+    const leftHandle = screen.getByRole('button', { name: 'Resize canvas left edge' });
+    const leftEvent = createEvent.keyDown(leftHandle, { key: 'ArrowLeft' });
+    fireEvent(leftHandle, leftEvent);
+    expect(onResize).toHaveBeenLastCalledWith(310, 200);
+    expect(leftEvent.defaultPrevented).toBe(true);
+
+    const topHandle = screen.getByRole('button', { name: 'Resize canvas top edge' });
+    const topEvent = createEvent.keyDown(topHandle, { key: 'ArrowUp', shiftKey: true });
+    fireEvent(topHandle, topEvent);
+    expect(onResize).toHaveBeenLastCalledWith(300, 250);
+    expect(topEvent.defaultPrevented).toBe(true);
+
+    const ignoredEvent = createEvent.keyDown(leftHandle, { key: 'Enter' });
+    fireEvent(leftHandle, ignoredEvent);
+    expect(onResize).toHaveBeenCalledTimes(2);
+    expect(ignoredEvent.defaultPrevented).toBe(false);
   });
 });
