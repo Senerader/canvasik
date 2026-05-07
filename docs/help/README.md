@@ -11,19 +11,27 @@ These Remotion compositions explain the core Canvasik workflow:
 
 ### Drag a reference onto the canvas
 
-<video src="drag-to-canvas-reference.mp4" controls muted playsinline width="720"></video>
+<img src="drag-to-canvas-reference.gif" alt="Dragging a browser reference into Canvasik" width="720">
+
+[Full MP4](drag-to-canvas-reference.mp4)
 
 ### Rotate and scale the selected image
 
-<video src="transform-elements-reference.mp4" controls muted playsinline width="720"></video>
+<img src="transform-elements-reference.gif" alt="Rotating and scaling a selected image in Canvasik" width="720">
+
+[Full MP4](transform-elements-reference.mp4)
 
 ### Add text and guide lines
 
-<video src="text-lines-markup-reference.mp4" controls muted playsinline width="720"></video>
+<img src="text-lines-markup-reference.gif" alt="Adding text and guide lines in Canvasik" width="720">
+
+[Full MP4](text-lines-markup-reference.mp4)
 
 ### Use shortcuts and export
 
-<video src="shortcuts-export-reference.mp4" controls muted playsinline width="720"></video>
+<img src="shortcuts-export-reference.gif" alt="Using shortcuts and export controls in Canvasik" width="720">
+
+[Full MP4](shortcuts-export-reference.mp4)
 
 Preview:
 

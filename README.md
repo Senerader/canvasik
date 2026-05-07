@@ -41,19 +41,27 @@ And here is the generated result:
 
 ### 1. Drag a reference onto the canvas
 
-<video src="docs/help/drag-to-canvas-reference.mp4" controls muted playsinline width="720"></video>
+<img src="docs/help/drag-to-canvas-reference.gif" alt="Dragging a browser reference into Canvasik" width="720">
+
+[Full MP4](docs/help/drag-to-canvas-reference.mp4)
 
 ### 2. Rotate and scale the selected image
 
-<video src="docs/help/transform-elements-reference.mp4" controls muted playsinline width="720"></video>
+<img src="docs/help/transform-elements-reference.gif" alt="Rotating and scaling a selected image in Canvasik" width="720">
+
+[Full MP4](docs/help/transform-elements-reference.mp4)
 
 ### 3. Add text and guide lines
 
-<video src="docs/help/text-lines-markup-reference.mp4" controls muted playsinline width="720"></video>
+<img src="docs/help/text-lines-markup-reference.gif" alt="Adding text and guide lines in Canvasik" width="720">
+
+[Full MP4](docs/help/text-lines-markup-reference.mp4)
 
 ### 4. Use shortcuts and export
 
-<video src="docs/help/shortcuts-export-reference.mp4" controls muted playsinline width="720"></video>
+<img src="docs/help/shortcuts-export-reference.gif" alt="Using shortcuts and export controls in Canvasik" width="720">
+
+[Full MP4](docs/help/shortcuts-export-reference.mp4)
 
 ## Shortcuts ⌨️
 
