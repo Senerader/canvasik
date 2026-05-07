@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
 import { InlineTextEditor } from './components/InlineTextEditor';
 import { createDocument } from './domain/document';
@@ -8,10 +8,46 @@ import { CANVAS_PRESETS } from './domain/presets';
 import { saveDocument } from './features/persistence/persistence';
 import { useCanvasStore } from './state/canvasStore';
 
+function stubImageImportDecode(size: { width: number; height: number }) {
+  class MockFileReader {
+    result: FileReader['result'] = null;
+    onload: (() => void) | null = null;
+    onerror: (() => void) | null = null;
+    onabort: (() => void) | null = null;
+
+    readAsDataURL(file: Blob): void {
+      const imageFile = file instanceof File ? file : new File([file], 'asset.png', { type: 'image/png' });
+      this.result = `data:${imageFile.type};base64,${imageFile.name}`;
+      this.onload?.();
+    }
+  }
+
+  class MockImage {
+    onload: (() => void) | null = null;
+    onerror: (() => void) | null = null;
+    naturalWidth = size.width;
+    naturalHeight = size.height;
+    width = size.width;
+    height = size.height;
+
+    set src(_src: string) {
+      queueMicrotask(() => this.onload?.());
+    }
+  }
+
+  vi.stubGlobal('FileReader', MockFileReader);
+  vi.stubGlobal('Image', MockImage);
+}
+
 describe('App', () => {
   beforeEach(() => {
     localStorage.clear();
     useCanvasStore.setState({ document: null, error: null });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
   });
 
   it('starts from a preset and shows the editor', async () => {
@@ -229,6 +265,96 @@ describe('App', () => {
 
     expect(await screen.findByLabelText('Canvas workspace')).toBeInTheDocument();
     expect(screen.getByRole('toolbar', { name: 'Selected object actions' })).toBeInTheDocument();
+  });
+
+  it('imports file picker images as centered canvas image objects', async () => {
+    stubImageImportDecode({ width: 800, height: 500 });
+    render(<App />);
+
+    await userEvent.click(screen.getByRole('button', { name: /1:1/i }));
+
+    const fileInput = document.querySelector<HTMLInputElement>('input[type="file"]');
+    if (!fileInput) throw new Error('Expected hidden image file input');
+    expect(fileInput).toHaveAttribute('accept', 'image/png,image/jpeg,image/webp,image/gif,image/svg+xml');
+    expect(fileInput.multiple).toBe(true);
+    expect(fileInput.hidden).toBe(true);
+
+    Object.defineProperty(fileInput, 'value', { configurable: true, writable: true, value: 'asset.png' });
+    const file = new File(['png'], 'asset.png', { type: 'image/png' });
+    fireEvent.change(fileInput, { target: { files: [file] } });
+
+    await waitFor(() => expect(useCanvasStore.getState().document?.objects).toHaveLength(1));
+    expect(useCanvasStore.getState().document?.objects[0]).toMatchObject({
+      type: 'image',
+      src: 'data:image/png;base64,asset.png',
+      mimeType: 'image/png',
+      x: 140,
+      y: 290,
+      width: 800,
+      height: 500,
+    });
+    expect(useCanvasStore.getState().error).toBeNull();
+    expect(fileInput.value).toBe('');
+  });
+
+  it('imports dropped image files and prevents browser navigation', async () => {
+    stubImageImportDecode({ width: 1200, height: 600 });
+    render(<App />);
+
+    await userEvent.click(screen.getByRole('button', { name: /1:1/i }));
+
+    const workspace = screen.getByLabelText('Canvas workspace');
+    const file = new File(['jpeg'], 'wide.jpeg', { type: 'image/jpeg' });
+    expect(fireEvent.dragOver(workspace, { dataTransfer: { files: [file] } })).toBe(false);
+    expect(fireEvent.drop(workspace, { dataTransfer: { files: [file] } })).toBe(false);
+
+    await waitFor(() => expect(useCanvasStore.getState().document?.objects).toHaveLength(1));
+    expect(useCanvasStore.getState().document?.objects[0]).toMatchObject({
+      type: 'image',
+      src: 'data:image/jpeg;base64,wide.jpeg',
+      mimeType: 'image/jpeg',
+      x: 0,
+      y: 270,
+      width: 1080,
+      height: 540,
+    });
+  });
+
+  it('imports pasted clipboard image files', async () => {
+    stubImageImportDecode({ width: 320, height: 240 });
+    render(<App />);
+
+    await userEvent.click(screen.getByRole('button', { name: /1:1/i }));
+
+    const file = new File(['webp'], 'clipboard.webp', { type: 'image/webp' });
+    const pasteEvent = new Event('paste') as ClipboardEvent;
+    Object.defineProperty(pasteEvent, 'clipboardData', { value: { files: [file] } });
+    window.dispatchEvent(pasteEvent);
+
+    await waitFor(() => expect(useCanvasStore.getState().document?.objects).toHaveLength(1));
+    expect(useCanvasStore.getState().document?.objects[0]).toMatchObject({
+      type: 'image',
+      src: 'data:image/webp;base64,clipboard.webp',
+      mimeType: 'image/webp',
+      x: 380,
+      y: 420,
+      width: 320,
+      height: 240,
+    });
+  });
+
+  it('shows unsupported image import errors', async () => {
+    render(<App />);
+
+    await userEvent.click(screen.getByRole('button', { name: /1:1/i }));
+
+    const fileInput = document.querySelector<HTMLInputElement>('input[type="file"]');
+    if (!fileInput) throw new Error('Expected hidden image file input');
+    const file = new File(['pdf'], 'asset.pdf', { type: 'application/pdf' });
+    fireEvent.change(fileInput, { target: { files: [file] } });
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Unsupported image format.');
+    expect(useCanvasStore.getState().document?.objects).toHaveLength(0);
   });
 });
 

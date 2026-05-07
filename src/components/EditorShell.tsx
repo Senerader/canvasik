@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
+import { importImageFile } from '../features/images/imageImport';
 import { useCanvasStore } from '../state/canvasStore';
 import { CanvasStage } from './CanvasStage';
 import { InlineTextEditor } from './InlineTextEditor';
@@ -16,7 +17,9 @@ export function EditorShell() {
   const [fontSize, setFontSize] = useState(48);
   const document = useCanvasStore((state) => state.document);
   const error = useCanvasStore((state) => state.error);
+  const addImage = useCanvasStore((state) => state.addImage);
   const addText = useCanvasStore((state) => state.addText);
+  const setError = useCanvasStore((state) => state.setError);
   const updateSelected = useCanvasStore((state) => state.updateSelected);
   const deleteSelected = useCanvasStore((state) => state.deleteSelected);
   const bringSelectedForward = useCanvasStore((state) => state.bringSelectedForward);
@@ -40,11 +43,72 @@ export function EditorShell() {
     }
   };
 
+  const importFiles = useCallback(
+    async (files: FileList | File[]) => {
+      if (!document) return;
+      for (const file of Array.from(files)) {
+        try {
+          const imported = await importImageFile(file, { width: document.width, height: document.height });
+          addImage({
+            src: imported.src,
+            mimeType: imported.mimeType,
+            x: Math.round((document.width - imported.width) / 2),
+            y: Math.round((document.height - imported.height) / 2),
+            width: imported.width,
+            height: imported.height,
+          });
+          setError(null);
+        } catch (error) {
+          setError(error instanceof Error ? error.message : 'Unsupported image format.');
+        }
+      }
+    },
+    [addImage, document, setError],
+  );
+
+  const changeImageFile = (event: ChangeEvent<HTMLInputElement>) => {
+    const { files } = event.currentTarget;
+    if (files && files.length > 0) {
+      void importFiles(files);
+    }
+    event.currentTarget.value = '';
+  };
+
+  const handleDragOver = (event: DragEvent<HTMLElement>) => {
+    event.preventDefault();
+  };
+
+  const handleDrop = (event: DragEvent<HTMLElement>) => {
+    event.preventDefault();
+    if (event.dataTransfer.files.length > 0) {
+      void importFiles(event.dataTransfer.files);
+    }
+  };
+
+  useEffect(() => {
+    const handlePaste = (event: ClipboardEvent) => {
+      const files = event.clipboardData?.files;
+      if (files && files.length > 0) {
+        void importFiles(files);
+      }
+    };
+
+    window.addEventListener('paste', handlePaste);
+    return () => window.removeEventListener('paste', handlePaste);
+  }, [importFiles]);
+
   if (!document) return null;
 
   return (
-    <section className="editor-shell" aria-label="Canvas workspace">
-      <input ref={fileInputRef} type="file" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" hidden />
+    <section className="editor-shell" aria-label="Canvas workspace" onDragOver={handleDragOver} onDrop={handleDrop}>
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml"
+        multiple
+        hidden
+        onChange={changeImageFile}
+      />
       <Toolbar
         hasSelection={Boolean(document.selectedObjectId)}
         fontSize={visibleFontSize}
