@@ -25,7 +25,12 @@ export interface TextObject extends BaseCanvasObject {
   fill: string;
 }
 
-export type CanvasObject = ImageObject | TextObject;
+export interface LineObject extends BaseCanvasObject {
+  type: 'line';
+  fill: string;
+}
+
+export type CanvasObject = ImageObject | TextObject | LineObject;
 
 export type CommonObjectPatch = Partial<Pick<BaseCanvasObject, 'x' | 'y' | 'width' | 'height' | 'rotation'>>;
 
@@ -42,7 +47,15 @@ export type TextObjectPatch = CommonObjectPatch &
     mimeType?: never;
   };
 
-export type CanvasObjectPatch = ImageObjectPatch | TextObjectPatch;
+export type LineObjectPatch = CommonObjectPatch &
+  Partial<Pick<LineObject, 'fill'>> & {
+    src?: never;
+    mimeType?: never;
+    text?: never;
+    fontSize?: never;
+  };
+
+export type CanvasObjectPatch = ImageObjectPatch | TextObjectPatch | LineObjectPatch;
 
 export interface CanvasDocument {
   width: number;
@@ -68,6 +81,11 @@ export interface AddTextInput {
   y: number;
   fontSize: number;
   fill: string;
+}
+
+export interface AddLineInput {
+  orientation: 'horizontal' | 'vertical';
+  fill?: string;
 }
 
 const createId = () => globalThis.crypto?.randomUUID?.() ?? `object-${Date.now()}-${Math.random()}`;
@@ -98,6 +116,12 @@ const pickTextPatch = (patch: CanvasObjectPatch): TextObjectPatch => {
   const safePatch: TextObjectPatch = { ...pickCommonPatch(patch) };
   if (patch.text !== undefined) safePatch.text = patch.text;
   if (patch.fontSize !== undefined) safePatch.fontSize = patch.fontSize;
+  if (patch.fill !== undefined) safePatch.fill = patch.fill;
+  return safePatch;
+};
+
+const pickLinePatch = (patch: CanvasObjectPatch): LineObjectPatch => {
+  const safePatch: LineObjectPatch = { ...pickCommonPatch(patch) };
   if (patch.fill !== undefined) safePatch.fill = patch.fill;
   return safePatch;
 };
@@ -148,6 +172,25 @@ export function addTextObject(doc: CanvasDocument, input: AddTextInput): CanvasD
   return { ...doc, objects: [...doc.objects, object], selectedObjectId: object.id };
 }
 
+export function addLineObject(doc: CanvasDocument, input: AddLineInput): CanvasDocument {
+  const isHorizontal = input.orientation === 'horizontal';
+  const width = isHorizontal ? 420 : 6;
+  const height = isHorizontal ? 6 : 420;
+  const object: LineObject = {
+    id: createId(),
+    type: 'line',
+    x: Math.round((doc.width - width) / 2),
+    y: Math.round((doc.height - height) / 2),
+    width,
+    height,
+    fill: input.fill ?? '#111111',
+    rotation: 0,
+    zIndex: nextZ(doc),
+  };
+
+  return { ...doc, objects: [...doc.objects, object], selectedObjectId: object.id };
+}
+
 export function updateObject(
   doc: CanvasDocument,
   id: string,
@@ -157,7 +200,9 @@ export function updateObject(
     ...doc,
     objects: doc.objects.map((object): CanvasObject => {
       if (object.id !== id) return object;
-      return object.type === 'image' ? { ...object, ...pickImagePatch(patch) } : { ...object, ...pickTextPatch(patch) };
+      if (object.type === 'image') return { ...object, ...pickImagePatch(patch) };
+      if (object.type === 'line') return { ...object, ...pickLinePatch(patch) };
+      return { ...object, ...pickTextPatch(patch) };
     }),
   };
 }

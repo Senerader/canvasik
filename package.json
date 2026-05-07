@@ -10,6 +10,11 @@
     "test": "vitest run --exclude tests/e2e/** --exclude .worktrees/**",
     "test:watch": "vitest",
     "e2e": "playwright test",
+    "remotion:studio": "remotion studio remotion/index.ts",
+    "remotion:render:drag": "remotion render remotion/index.ts drag-to-canvas docs/help/drag-to-canvas-reference.mp4 --codec=h264",
+    "remotion:render:transform": "remotion render remotion/index.ts transform-elements docs/help/transform-elements-reference.mp4 --codec=h264",
+    "remotion:render:markup": "remotion render remotion/index.ts text-lines-markup docs/help/text-lines-markup-reference.mp4 --codec=h264",
+    "remotion:render:shortcuts": "remotion render remotion/index.ts shortcuts-export docs/help/shortcuts-export-reference.mp4 --codec=h264",
     "preview": "vite preview"
   },
   "dependencies": {
@@ -22,6 +27,7 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@playwright/test": "^1.59.1",
+    "@remotion/cli": "^4.0.458",
     "@testing-library/jest-dom": "^6.9.1",
     "@testing-library/react": "^16.3.2",
     "@testing-library/user-event": "^14.6.1",
@@ -34,6 +40,7 @@
     "eslint-plugin-react-refresh": "^0.5.2",
     "globals": "^17.5.0",
     "jsdom": "^29.1.1",
+    "remotion": "^4.0.458",
     "typescript": "~6.0.2",
     "typescript-eslint": "^8.58.2",
     "vite": "^8.0.10",

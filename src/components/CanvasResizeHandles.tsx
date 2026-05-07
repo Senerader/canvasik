@@ -3,6 +3,7 @@ import { useRef, type KeyboardEvent, type PointerEvent } from 'react';
 interface CanvasResizeHandlesProps {
   width: number;
   height: number;
+  scale?: number;
   onResize: (width: number, height: number) => void;
 }
 
@@ -24,23 +25,24 @@ interface ResizeStart {
   y: number;
   width: number;
   height: number;
+  scale: number;
   pointerId: number;
   handle: ResizeHandle;
 }
 
-export function CanvasResizeHandles({ width, height, onResize }: CanvasResizeHandlesProps) {
+export function CanvasResizeHandles({ width, height, scale = 1, onResize }: CanvasResizeHandlesProps) {
   const startRef = useRef<ResizeStart | null>(null);
 
   const beginResize = (event: PointerEvent<HTMLButtonElement>, handle: ResizeHandle) => {
     event.currentTarget.setPointerCapture?.(event.pointerId);
-    startRef.current = { x: event.clientX, y: event.clientY, width, height, pointerId: event.pointerId, handle };
+    startRef.current = { x: event.clientX, y: event.clientY, width, height, scale, pointerId: event.pointerId, handle };
   };
 
   const moveResize = (event: PointerEvent<HTMLButtonElement>) => {
     const start = startRef.current;
     if (!start || start.pointerId !== event.pointerId) return;
-    const deltaX = event.clientX - start.x;
-    const deltaY = event.clientY - start.y;
+    const deltaX = (event.clientX - start.x) / start.scale;
+    const deltaY = (event.clientY - start.y) / start.scale;
     onResize(start.width + deltaX * start.handle.x, start.height + deltaY * start.handle.y);
   };
 

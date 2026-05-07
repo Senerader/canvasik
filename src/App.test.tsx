@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
 import { CanvasResizeHandles } from './components/CanvasResizeHandles';
 import { InlineTextEditor } from './components/InlineTextEditor';
+import { getTransformerControlConfig } from './components/selectionTransformerControls';
 import { findKonvaNodeById } from './components/selectionTransformerUtils';
 import type Konva from 'konva';
 import { createDocument } from './domain/document';
@@ -99,7 +100,22 @@ describe('App', () => {
 
     expect(screen.getByLabelText('Canvas workspace')).toBeInTheDocument();
     expect(screen.getByRole('toolbar', { name: 'Canvas actions' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /PNG/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Upload local image' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Copy canvas' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Save PNG' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'New canvas' })).toHaveTextContent('✨');
+    expect(screen.getByRole('button', { name: 'New canvas' })).toHaveTextContent('New');
+    expect(screen.getByRole('button', { name: 'Upload local image' })).toHaveTextContent('🖼️');
+    expect(screen.getByRole('button', { name: 'Upload local image' })).toHaveTextContent('Image');
+    expect(screen.getByRole('button', { name: 'Copy canvas' })).toHaveTextContent('📋');
+    expect(screen.getByRole('button', { name: 'Copy canvas' })).toHaveTextContent('Copy');
+    expect(screen.getByRole('button', { name: 'Save PNG' })).toHaveTextContent('💾');
+    expect(screen.getByRole('button', { name: 'Save PNG' })).toHaveTextContent('PNG');
+    expect(screen.getByRole('button', { name: 'Add vertical line' }).querySelector('.toolbar-action-icon-vertical')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Open tutorial' })).toHaveTextContent('Help');
+    expect(screen.getByLabelText('Font size')).toHaveValue(24);
+    expect(screen.getByText('Shortcuts')).toBeInTheDocument();
+    expect(screen.getByText(/Ctrl\+C copies the canvas/i)).toBeInTheDocument();
   });
 
   it('renders the stage at the selected preset size', async () => {
@@ -110,6 +126,23 @@ describe('App', () => {
     const preview = screen.getByLabelText('Canvas preview');
     expect(preview).toBeInTheDocument();
     expect(preview.querySelector('.konvajs-content')).toHaveStyle({ width: '1080px', height: '1920px' });
+    expect(parseFloat(preview.style.width)).toBeLessThan(parseFloat(preview.style.height));
+  });
+
+  it('changes the visible canvas proportions when creating a different preset', async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(screen.getByRole('button', { name: /9:16/i }));
+    const preview = screen.getByLabelText('Canvas preview');
+    const portraitWidth = parseFloat(preview.style.width);
+    const portraitHeight = parseFloat(preview.style.height);
+    expect(portraitWidth).toBeLessThan(portraitHeight);
+
+    await user.click(screen.getByRole('button', { name: 'New canvas' }));
+    await user.click(screen.getByRole('button', { name: /Create 16:9/i }));
+
+    expect(parseFloat(preview.style.width)).toBeGreaterThan(parseFloat(preview.style.height));
   });
 
   it('resizes the canvas from the bottom-right handle', async () => {
@@ -123,9 +156,12 @@ describe('App', () => {
     fireEvent.pointerMove(handle, { clientX: 145, clientY: 230, pointerId: 1 });
     fireEvent.pointerUp(handle, { pointerId: 1 });
 
+    const availableWidth = Math.max(320, window.innerWidth - 64);
+    const availableHeight = Math.max(320, window.innerHeight - 300);
+    const scale = Math.min(1, availableWidth / 1080, availableHeight / 1080);
     expect(useCanvasStore.getState().document).toMatchObject({
-      width: 1125,
-      height: 1110,
+      width: Math.round(1080 + 45 / scale),
+      height: Math.round(1080 + 30 / scale),
     });
   });
 
@@ -170,8 +206,8 @@ describe('App', () => {
     render(<App />);
 
     await user.click(screen.getByRole('button', { name: /1:1/i }));
-    fireEvent.change(screen.getByLabelText('Text size'), { target: { value: '32' } });
-    fireEvent.change(screen.getByLabelText('Text color'), { target: { value: '#2255aa' } });
+    fireEvent.change(screen.getByLabelText('Font size'), { target: { value: '32' } });
+    fireEvent.change(screen.getByLabelText('Font color'), { target: { value: '#2255aa' } });
 
     const preview = screen.getByLabelText('Canvas preview');
     const canvas = preview.querySelector('canvas');
@@ -239,8 +275,8 @@ describe('App', () => {
 
     render(<App />);
 
-    fireEvent.change(screen.getByLabelText('Text size'), { target: { value: '36' } });
-    fireEvent.change(screen.getByLabelText('Text color'), { target: { value: '#ff3355' } });
+    fireEvent.change(screen.getByLabelText('Font size'), { target: { value: '36' } });
+    fireEvent.change(screen.getByLabelText('Font color'), { target: { value: '#ff3355' } });
 
     const updatedObject = useCanvasStore.getState().document?.objects[0];
     expect(updatedObject).toMatchObject({
@@ -273,7 +309,7 @@ describe('App', () => {
 
     render(<App />);
 
-    const sizeInput = screen.getByLabelText('Text size');
+    const sizeInput = screen.getByLabelText('Font size');
     fireEvent.change(sizeInput, { target: { value: '-12' } });
     expect(useCanvasStore.getState().document?.objects[0]).toMatchObject({ fontSize: 8 });
     expect(sizeInput).toHaveValue(8);
@@ -308,8 +344,8 @@ describe('App', () => {
 
     render(<App />);
 
-    fireEvent.change(screen.getByLabelText('Text size'), { target: { value: '36' } });
-    fireEvent.change(screen.getByLabelText('Text color'), { target: { value: '#ff3355' } });
+    fireEvent.change(screen.getByLabelText('Font size'), { target: { value: '36' } });
+    fireEvent.change(screen.getByLabelText('Font color'), { target: { value: '#ff3355' } });
 
     const selectedImage = useCanvasStore.getState().document?.objects[0];
     expect(selectedImage).toMatchObject({
@@ -347,6 +383,160 @@ describe('App', () => {
 
     expect(await screen.findByLabelText('Canvas workspace')).toBeInTheDocument();
     expect(screen.getByRole('toolbar', { name: 'Selected object actions' })).toBeInTheDocument();
+  });
+
+  it('adds horizontal and vertical dark lines from the toolbar', async () => {
+    render(<App />);
+
+    await userEvent.click(screen.getByRole('button', { name: /1:1/i }));
+    await userEvent.click(screen.getByRole('button', { name: 'Add horizontal line' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Add vertical line' }));
+
+    expect(useCanvasStore.getState().document?.objects).toMatchObject([
+      { type: 'line', width: 420, height: 6, fill: '#111111' },
+      { type: 'line', width: 6, height: 420, fill: '#111111' },
+    ]);
+  });
+
+  it('opens the tutorial from the toolbar', async () => {
+    render(<App />);
+
+    await userEvent.click(screen.getByRole('button', { name: /1:1/i }));
+    await userEvent.click(screen.getByRole('button', { name: 'Open tutorial' }));
+
+    const dialog = screen.getByRole('dialog', { name: 'Build mock reference images quickly' });
+    expect(dialog).toHaveTextContent('Drag images from a browser window directly onto the canvas');
+    expect(dialog).toHaveTextContent('Ctrl+C copies the canvas as PNG');
+
+    await userEvent.click(screen.getByRole('button', { name: 'Close tutorial' }));
+    expect(screen.queryByRole('dialog', { name: 'Build mock reference images quickly' })).not.toBeInTheDocument();
+  });
+
+  it('asks before replacing the current canvas with a new preset', async () => {
+    const user = userEvent.setup();
+    saveDocument({
+      ...createDocument(CANVAS_PRESETS.square),
+      objects: [
+        {
+          id: 'text-1',
+          type: 'text',
+          text: 'Keep?',
+          x: 0,
+          y: 0,
+          width: 120,
+          height: 40,
+          rotation: 0,
+          zIndex: 0,
+          fontSize: 24,
+          fill: '#171717',
+        },
+      ],
+      selectedObjectId: 'text-1',
+    });
+
+    render(<App />);
+
+    await user.click(screen.getByRole('button', { name: 'New canvas' }));
+    const dialog = screen.getByRole('dialog', { name: 'Create new canvas' });
+    expect(dialog).toHaveTextContent('This will replace the current canvas.');
+
+    await user.click(screen.getByRole('button', { name: 'Cancel new canvas' }));
+    expect(screen.queryByRole('dialog', { name: 'Create new canvas' })).not.toBeInTheDocument();
+    expect(useCanvasStore.getState().document?.objects).toHaveLength(1);
+
+    await user.click(screen.getByRole('button', { name: 'New canvas' }));
+    await user.click(screen.getByRole('button', { name: /Create 16:9/i }));
+
+    expect(useCanvasStore.getState().document).toMatchObject({ width: 1920, height: 1080, objects: [] });
+  });
+
+  it('deletes selected objects and runs undo/redo from keyboard shortcuts', async () => {
+    saveDocument({
+      ...createDocument(CANVAS_PRESETS.square),
+      objects: [
+        {
+          id: 'text-1',
+          type: 'text',
+          text: 'Selected',
+          x: 0,
+          y: 0,
+          width: 120,
+          height: 40,
+          rotation: 0,
+          zIndex: 0,
+          fontSize: 24,
+          fill: '#171717',
+        },
+      ],
+      selectedObjectId: 'text-1',
+    });
+
+    render(<App />);
+
+    fireEvent.keyDown(document.body, { key: 'Delete' });
+    expect(useCanvasStore.getState().document?.objects).toHaveLength(0);
+
+    fireEvent.keyDown(document.body, { key: 'z', ctrlKey: true });
+    expect(useCanvasStore.getState().document?.objects).toHaveLength(1);
+
+    fireEvent.keyDown(document.body, { key: 'y', ctrlKey: true });
+    expect(useCanvasStore.getState().document?.objects).toHaveLength(0);
+  });
+
+  it('copies the canvas with Ctrl+C without requiring Ctrl+A first', async () => {
+    const write = vi.fn().mockResolvedValue(undefined);
+    const clipboardItems: Array<Record<string, Blob>> = [];
+
+    class MockClipboardItem {
+      constructor(items: Record<string, Blob>) {
+        clipboardItems.push(items);
+      }
+    }
+
+    vi.stubGlobal('ClipboardItem', MockClipboardItem);
+    vi.stubGlobal('navigator', { clipboard: { write } });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('png', { headers: { 'Content-Type': 'image/png' } })),
+    );
+    vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png;base64,cG5n');
+    render(<App />);
+
+    await userEvent.click(screen.getByRole('button', { name: /1:1/i }));
+    const copyEvent = createEvent.keyDown(document.body, { key: 'c', ctrlKey: true });
+    fireEvent(document.body, copyEvent);
+
+    await waitFor(() => expect(write).toHaveBeenCalledOnce());
+    expect(copyEvent.defaultPrevented).toBe(true);
+    expect(clipboardItems[0]).toHaveProperty('image/png');
+  });
+
+  it('uses physical shortcut keys so copy works on non-English layouts', async () => {
+    const write = vi.fn().mockResolvedValue(undefined);
+    const clipboardItems: Array<Record<string, Blob>> = [];
+
+    class MockClipboardItem {
+      constructor(items: Record<string, Blob>) {
+        clipboardItems.push(items);
+      }
+    }
+
+    vi.stubGlobal('ClipboardItem', MockClipboardItem);
+    vi.stubGlobal('navigator', { clipboard: { write } });
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => new Response('png', { headers: { 'Content-Type': 'image/png' } })),
+    );
+    vi.spyOn(HTMLCanvasElement.prototype, 'toDataURL').mockReturnValue('data:image/png;base64,cG5n');
+    render(<App />);
+
+    await userEvent.click(screen.getByRole('button', { name: /1:1/i }));
+    const copyEvent = createEvent.keyDown(document.body, { key: 'с', code: 'KeyC', ctrlKey: true });
+    fireEvent(document.body, copyEvent);
+
+    await waitFor(() => expect(write).toHaveBeenCalledOnce());
+    expect(copyEvent.defaultPrevented).toBe(true);
+    expect(clipboardItems[0]).toHaveProperty('image/png');
   });
 
   it('imports file picker images as centered canvas image objects', async () => {
@@ -566,6 +756,17 @@ describe('CanvasResizeHandles', () => {
     expect(onResize).toHaveBeenLastCalledWith(235, 160);
   });
 
+  it('converts scaled pointer drags back to canvas dimensions', () => {
+    const onResize = vi.fn();
+    render(<CanvasResizeHandles width={300} height={200} scale={0.5} onResize={onResize} />);
+
+    const handle = screen.getByRole('button', { name: 'Resize canvas right edge' });
+    fireEvent.pointerDown(handle, { clientX: 10, clientY: 10, pointerId: 7 });
+    fireEvent.pointerMove(handle, { clientX: 45, clientY: 10, pointerId: 7 });
+
+    expect(onResize).toHaveBeenLastCalledWith(370, 200);
+  });
+
   it('ignores non-active pointers and clears on active lost capture', () => {
     const onResize = vi.fn();
     render(<CanvasResizeHandles width={200} height={160} onResize={onResize} />);
@@ -642,6 +843,22 @@ describe('CanvasResizeHandles', () => {
 });
 
 describe('SelectionTransformer helpers', () => {
+  it('keeps object transform controls large enough on scaled canvases', () => {
+    expect(getTransformerControlConfig(1)).toMatchObject({
+      anchorSize: 18,
+      anchorHitStrokeWidth: 28,
+      rotateAnchorOffset: 58,
+      borderStrokeWidth: 2,
+    });
+
+    expect(getTransformerControlConfig(0.5)).toMatchObject({
+      anchorSize: 36,
+      anchorHitStrokeWidth: 56,
+      rotateAnchorOffset: 116,
+      borderStrokeWidth: 4,
+    });
+  });
+
   it('finds selected nodes with ids that are unsafe as CSS selectors', () => {
     type NodePredicate = (node: Konva.Node) => boolean;
     const selectedNode = { id: () => '4befbd11-013c-4202-b9d3-5222a53a245a' } as Konva.Node;

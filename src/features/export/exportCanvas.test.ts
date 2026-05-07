@@ -33,6 +33,20 @@ describe('export helpers', () => {
     expect(blob.size).toBeGreaterThan(0);
   });
 
+  it('converts data URLs without using fetch so CSP connect-src does not block exports', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => {
+        throw new Error('fetch should not be used for data URLs');
+      }),
+    );
+
+    const blob = await dataUrlToBlob('data:image/png;base64,aGVsbG8=');
+
+    expect(blob.type).toBe('image/png');
+    expect(await blob.text()).toBe('hello');
+  });
+
   it('reports unsupported clipboard image copy', async () => {
     vi.stubGlobal('navigator', {});
 

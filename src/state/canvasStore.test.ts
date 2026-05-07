@@ -32,6 +32,37 @@ describe('canvas store', () => {
     expect(useCanvasStore.getState().document?.objects).toEqual([]);
   });
 
+  it('adds line objects and restores mutations with undo and redo', () => {
+    useCanvasStore.getState().startFromPreset(CANVAS_PRESETS.square);
+
+    useCanvasStore.getState().addHorizontalLine();
+    useCanvasStore.getState().addVerticalLine();
+    expect(useCanvasStore.getState().document?.objects.map((object) => object.type)).toEqual(['line', 'line']);
+    expect(useCanvasStore.getState().canUndo).toBe(true);
+    expect(useCanvasStore.getState().canRedo).toBe(false);
+
+    useCanvasStore.getState().undo();
+    expect(useCanvasStore.getState().document?.objects).toHaveLength(1);
+    expect(useCanvasStore.getState().canRedo).toBe(true);
+
+    useCanvasStore.getState().redo();
+    expect(useCanvasStore.getState().document?.objects).toHaveLength(2);
+  });
+
+  it('does not record selection changes in undo history', () => {
+    useCanvasStore.getState().startFromPreset(CANVAS_PRESETS.square);
+    useCanvasStore.getState().addText({ text: 'A', x: 0, y: 0, fontSize: 24, fill: '#000000' });
+    const firstId = useCanvasStore.getState().document?.selectedObjectId;
+    useCanvasStore.getState().addText({ text: 'B', x: 10, y: 10, fontSize: 24, fill: '#000000' });
+    if (!firstId) throw new Error('Expected first text object to be selected');
+
+    useCanvasStore.getState().select(firstId);
+    useCanvasStore.getState().undo();
+
+    expect(useCanvasStore.getState().document?.objects).toHaveLength(1);
+    expect(useCanvasStore.getState().document?.objects[0]).toMatchObject({ text: 'A' });
+  });
+
   it('persists document mutations', () => {
     useCanvasStore.getState().startFromPreset(CANVAS_PRESETS.landscape);
     useCanvasStore.getState().setBackground('color', '#123456');

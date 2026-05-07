@@ -23,7 +23,11 @@ function isCanvasDocument(value: unknown): value is CanvasDocument {
 }
 
 export function saveDocument(doc: CanvasDocument): void {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(doc));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(doc));
+  } catch {
+    clearSavedDocument();
+  }
 }
 
 export function loadSavedDocument(): CanvasDocument | null {

@@ -6,8 +6,20 @@ export const CANVAS_EXPORT_UNAVAILABLE_MESSAGE = 'Canvas is not ready for export
 export const SELECTION_TRANSFORMER_NAME = 'selection-transformer';
 
 export async function dataUrlToBlob(dataUrl: string): Promise<Blob> {
-  const response = await fetch(dataUrl);
-  return response.blob();
+  const match = /^data:([^;,]+)?(;base64)?,(.*)$/s.exec(dataUrl);
+  if (!match) throw new Error(CANVAS_EXPORT_UNAVAILABLE_MESSAGE);
+
+  const mimeType = match[1] || 'application/octet-stream';
+  const isBase64 = Boolean(match[2]);
+  const payload = match[3];
+  const binary = isBase64 ? atob(payload) : decodeURIComponent(payload);
+  const bytes = new Uint8Array(binary.length);
+
+  for (let index = 0; index < binary.length; index += 1) {
+    bytes[index] = binary.charCodeAt(index);
+  }
+
+  return new Blob([bytes], { type: mimeType });
 }
 
 export function exportStageToDataUrl(stage: Konva.Stage): string {

@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CANVAS_PRESETS } from '../../domain/presets';
 import { createDocument } from '../../domain/document';
 import { clearSavedDocument, loadSavedDocument, saveDocument } from './persistence';
@@ -8,12 +8,24 @@ describe('document persistence', () => {
     localStorage.clear();
   });
 
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('saves and loads the latest document', () => {
     const doc = createDocument(CANVAS_PRESETS.widescreen);
 
     saveDocument(doc);
 
     expect(loadSavedDocument()).toEqual(doc);
+  });
+
+  it('does not throw when browser storage quota is exceeded', () => {
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('Setting the value exceeded the quota.', 'QuotaExceededError');
+    });
+
+    expect(() => saveDocument(createDocument(CANVAS_PRESETS.widescreen))).not.toThrow();
   });
 
   it('clears corrupt data and returns null', () => {

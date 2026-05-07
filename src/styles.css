@@ -87,7 +87,7 @@ select {
   display: flex;
   justify-content: center;
   min-height: 100vh;
-  padding: 88px 32px;
+  padding: 176px 32px 88px;
 }
 
 .floating-toolbar {
@@ -104,11 +104,15 @@ select {
 }
 
 .floating-toolbar button {
+  align-items: center;
   background: transparent;
   border: 0;
   border-radius: 6px;
   color: #252a35;
   cursor: pointer;
+  display: inline-flex;
+  gap: 6px;
+  justify-content: center;
   min-height: 34px;
   padding: 0 12px;
 }
@@ -116,6 +120,38 @@ select {
 .floating-toolbar button:hover,
 .floating-toolbar button:focus-visible {
   background: #edf0f5;
+}
+
+.toolbar-action {
+  min-width: 58px;
+}
+
+.toolbar-action-icon {
+  display: inline-grid;
+  font-size: 1rem;
+  line-height: 1;
+  min-width: 1.1em;
+  place-items: center;
+}
+
+.toolbar-action-icon-vertical {
+  transform: rotate(90deg);
+}
+
+.toolbar-action-label {
+  color: #252a35;
+  font-size: 0.78rem;
+  font-weight: 650;
+  line-height: 1;
+}
+
+.floating-toolbar button:disabled {
+  color: #9aa3b5;
+  cursor: not-allowed;
+}
+
+.floating-toolbar button:disabled:hover {
+  background: transparent;
 }
 
 .toolbar-field {
@@ -159,19 +195,50 @@ select {
   width: 34px;
 }
 
+.top-control-stack {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  left: 50%;
+  max-width: calc(100vw - 24px);
+  position: absolute;
+  top: 16px;
+  transform: translateX(-50%);
+  width: min(960px, calc(100vw - 24px));
+  z-index: 12;
+}
+
 .top-toolbar {
   flex-wrap: wrap;
   justify-content: center;
-  left: 50%;
-  max-width: calc(100vw - 24px);
-  top: 20px;
-  transform: translateX(-50%);
+  max-width: 100%;
+  position: static;
 }
 
 .selection-toolbar {
   bottom: 20px;
   left: 50%;
   transform: translateX(-50%);
+}
+
+.shortcut-guide {
+  align-items: center;
+  background: rgb(255 255 255 / 92%);
+  border: 1px solid #d9dde5;
+  border-radius: 8px;
+  box-shadow: 0 10px 28px rgb(17 24 39 / 10%);
+  color: #3f4654;
+  display: flex;
+  flex-wrap: wrap;
+  font-size: 0.75rem;
+  gap: 8px 12px;
+  max-width: 100%;
+  padding: 6px 10px;
+  position: static;
+}
+
+.shortcut-guide strong {
+  color: #252a35;
 }
 
 .toast {
@@ -186,13 +253,160 @@ select {
   position: absolute;
 }
 
-.stage-frame {
+.modal-backdrop {
+  align-items: center;
+  background: rgb(17 24 39 / 40%);
+  display: flex;
+  inset: 0;
+  justify-content: center;
+  padding: 24px;
+  position: absolute;
+  z-index: 30;
+}
+
+.modal-panel {
+  background: #ffffff;
+  border: 1px solid #d9dde5;
+  border-radius: 8px;
+  box-shadow: 0 18px 50px rgb(15 23 42 / 22%);
+  color: #252a35;
   display: grid;
-  place-items: center;
-  max-width: min(92vw, 1100px);
-  max-height: 78vh;
+  gap: 12px;
+  max-width: min(420px, 100%);
+  padding: 18px;
+  width: 100%;
+}
+
+.tutorial-panel {
+  max-height: min(720px, calc(100vh - 48px));
+  max-width: min(1040px, 100%);
   overflow: auto;
+}
+
+.tutorial-header {
+  align-items: flex-start;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+}
+
+.tutorial-kicker {
+  color: #2563eb;
+  font-size: 0.78rem;
+  font-weight: 750;
+  text-transform: uppercase;
+}
+
+.tutorial-grid {
+  display: grid;
+  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+}
+
+.tutorial-step {
+  border: 1px solid #d9dde5;
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.tutorial-step h3 {
+  font-size: 0.95rem;
+  margin: 0 0 6px;
+}
+
+.tutorial-video-grid {
+  display: grid;
+  gap: 22px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.tutorial-video-card {
+  background: #f6f8fb;
+  border: 1px solid #d9dde5;
+  border-radius: 8px;
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  overflow: hidden;
+  padding: 8px;
+}
+
+.tutorial-video-card figcaption {
+  display: grid;
+  gap: 4px;
+  padding: 4px 4px 0;
+}
+
+.tutorial-video-card figcaption strong {
+  color: #252a35;
+  font-size: 1rem;
+  font-weight: 750;
+}
+
+.tutorial-video-card figcaption span {
+  color: #5f6778;
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+
+.tutorial-video-card video {
+  aspect-ratio: 16 / 9;
+  background: #e9edf5;
+  border-radius: 6px;
+  display: block;
+  height: auto;
+  object-fit: cover;
+  width: 100%;
+}
+
+.tutorial-shortcuts {
+  background: #f6f8fb;
+  border: 1px solid #d9dde5;
+  border-radius: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 10px;
+}
+
+.modal-panel h2,
+.modal-panel p {
+  margin: 0;
+}
+
+.modal-panel h2 {
+  font-size: 1.1rem;
+}
+
+.modal-panel p {
+  color: #5f6778;
+}
+
+.modal-panel button {
+  background: #ffffff;
+  border: 1px solid #cfd6e0;
+  border-radius: 6px;
+  color: #252a35;
+  cursor: pointer;
+  min-height: 34px;
+  padding: 0 12px;
+}
+
+.modal-panel button:hover,
+.modal-panel button:focus-visible {
+  border-color: #8b95a8;
+  background: #edf0f5;
+}
+
+.modal-preset-grid {
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(auto-fit, minmax(112px, 1fr));
+}
+
+.stage-frame {
   position: relative;
+  overflow: visible;
   border: 1px solid #cfd6e0;
   background-color: #c9ced8;
   background-image:
@@ -203,6 +417,10 @@ select {
   background-position: 0 0, 0 10px, 10px -10px, -10px 0;
   background-size: 20px 20px;
   box-shadow: 0 18px 50px rgb(15 23 42 / 16%);
+}
+
+.konva-stage-shell {
+  transform-origin: top left;
 }
 
 .stage-wrap {
@@ -281,6 +499,11 @@ select {
 
   .top-toolbar {
     align-self: center;
+    width: 100%;
+  }
+
+  .top-control-stack {
+    align-self: center;
     left: auto;
     margin: 12px auto 0;
     max-width: calc(100% - 24px);
@@ -293,7 +516,12 @@ select {
   .canvas-viewport {
     flex: 1;
     min-height: 0;
-    padding: 24px 16px 40px;
+    padding: 32px 16px 44px;
+  }
+
+  .shortcut-guide {
+    align-self: center;
+    width: 100%;
   }
 }
 

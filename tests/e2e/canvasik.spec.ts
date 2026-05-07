@@ -46,7 +46,14 @@ const waitForSavedDocument = async (
 const canvasScreenPoint = async (page: Page, x: number, y: number) => {
   const box = await page.locator('canvas').first().boundingBox();
   if (!box) throw new Error('Canvas bounding box not available');
-  return { x: box.x + x, y: box.y + y };
+  const document = await getSavedDocument(page);
+  if (!document) throw new Error('Canvas document not available');
+  return { x: box.x + x * (box.width / document.width), y: box.y + y * (box.height / document.height) };
+};
+
+const canvasVisualOffsetPoint = async (page: Page, x: number, y: number, offset: { x: number; y: number }) => {
+  const point = await canvasScreenPoint(page, x, y);
+  return { x: point.x + offset.x, y: point.y + offset.y };
 };
 
 const findCanvasikText = (document: SavedCanvasDocument) => {
@@ -62,16 +69,16 @@ test('creates a canvas, adds SVG and text, and reaches export controls', async (
   await expect(page.getByLabel('Canvas workspace')).toBeVisible();
 
   const chooserPromise = page.waitForEvent('filechooser');
-  await page.getByRole('button', { name: 'Image' }).click();
+  await page.getByRole('button', { name: 'Upload local image' }).click();
   const chooser = await chooserPromise;
   await chooser.setFiles(fixturePath);
 
-  await page.locator('canvas').first().click({ position: { x: 260, y: 260 } });
+  await page.locator('canvas').first().click({ position: { x: 40, y: 40 } });
   await page.getByLabel('Text input').fill('Hello');
   await page.keyboard.press('Enter');
 
-  await expect(page.getByRole('button', { name: 'PNG' })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Copy' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Save PNG' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Copy canvas' })).toBeVisible();
 });
 
 test('resizes and rotates a selected text object', async ({ page }) => {
@@ -100,7 +107,7 @@ test('resizes and rotates a selected text object', async ({ page }) => {
   text = findCanvasikText(document);
   const previousRotation = text.rotation;
 
-  const rotateAnchor = await canvasScreenPoint(page, text.x + text.width / 2, Math.max(8, text.y - 50));
+  const rotateAnchor = await canvasVisualOffsetPoint(page, text.x + text.width / 2, text.y, { x: 0, y: -58 });
   await page.mouse.move(rotateAnchor.x, rotateAnchor.y);
   await page.mouse.down();
   await page.mouse.move(rotateAnchor.x + 85, rotateAnchor.y - 20, { steps: 10 });
@@ -110,4 +117,55 @@ test('resizes and rotates a selected text object', async ({ page }) => {
     const rotated = next.objects.find((object) => object.type === 'text' && object.text === 'Canvasik');
     return rotated && Math.abs(rotated.rotation - previousRotation) > 1;
   });
+});
+
+test('canvas shortcuts copy without selecting the page', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /1:1/i }).click();
+
+  await page.locator('canvas').first().click({ position: { x: 120, y: 120 } });
+  await page.getByLabel('Text input').fill('Canvasik');
+  await page.keyboard.press('Enter');
+
+  await page.keyboard.press(process.platform === 'darwin' ? 'Meta+C' : 'Control+C');
+  await expect.poll(() => page.evaluate(() => window.getSelection()?.toString() ?? '')).toBe('');
+});
+
+test('canvas shortcuts use physical keys across keyboard layouts', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /1:1/i }).click();
+
+  await page.locator('canvas').first().click({ position: { x: 120, y: 120 } });
+  await page.getByLabel('Text input').fill('Canvasik');
+  await page.keyboard.press('Enter');
+
+  await page.evaluate(() => {
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'с', code: 'KeyC', ctrlKey: true, bubbles: true }));
+  });
+  await expect.poll(() => page.evaluate(() => window.getSelection()?.toString() ?? '')).toBe('');
+});
+
+test('edits existing text from the canvas', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /1:1/i }).click();
+
+  await page.locator('canvas').first().click({ position: { x: 180, y: 180 } });
+  await page.getByLabel('Text input').fill('Old label');
+  await page.keyboard.press('Enter');
+
+  const document = await waitForSavedDocument(page, (next) =>
+    next.objects.some((object) => object.type === 'text' && object.text === 'Old label'),
+  );
+  const text = document.objects.find((object) => object.type === 'text' && object.text === 'Old label');
+  if (!text) throw new Error('Old label text object not found');
+
+  const editPoint = await canvasScreenPoint(page, text.x + text.width / 2, text.y + text.height / 2);
+  await page.mouse.dblclick(editPoint.x, editPoint.y);
+  await expect(page.getByLabel('Text input')).toHaveValue('Old label');
+  await page.getByLabel('Text input').fill('New label');
+  await page.keyboard.press('Enter');
+
+  await waitForSavedDocument(page, (next) =>
+    next.objects.some((object) => object.type === 'text' && object.text === 'New label'),
+  );
 });

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   addImageObject,
+  addLineObject,
   addTextObject,
   bringForward,
   createDocument,
@@ -44,6 +45,34 @@ describe('canvas document domain', () => {
     expect(doc.objects).toHaveLength(2);
     expect(doc.objects[0]).toMatchObject({ type: 'image', zIndex: 0 });
     expect(doc.objects[1]).toMatchObject({ type: 'text', zIndex: 1 });
+    expect(doc.selectedObjectId).toBe(doc.objects[1].id);
+  });
+
+  it('adds horizontal and vertical line objects in z-order', () => {
+    let doc = createDocument(CANVAS_PRESETS.square);
+
+    doc = addLineObject(doc, { orientation: 'horizontal' });
+    doc = addLineObject(doc, { orientation: 'vertical' });
+
+    expect(doc.objects).toHaveLength(2);
+    expect(doc.objects[0]).toMatchObject({
+      type: 'line',
+      x: 330,
+      y: 537,
+      width: 420,
+      height: 6,
+      fill: '#111111',
+      zIndex: 0,
+    });
+    expect(doc.objects[1]).toMatchObject({
+      type: 'line',
+      x: 537,
+      y: 330,
+      width: 6,
+      height: 420,
+      fill: '#111111',
+      zIndex: 1,
+    });
     expect(doc.selectedObjectId).toBe(doc.objects[1].id);
   });
 
