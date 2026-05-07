@@ -2,6 +2,7 @@ import type Konva from 'konva';
 
 export const CLIPBOARD_UNAVAILABLE_MESSAGE =
   'Copy to clipboard is not available in this browser. Use PNG download.';
+export const CANVAS_EXPORT_UNAVAILABLE_MESSAGE = 'Canvas is not ready for export.';
 export const SELECTION_TRANSFORMER_NAME = 'selection-transformer';
 
 export async function dataUrlToBlob(dataUrl: string): Promise<Blob> {
@@ -20,7 +21,9 @@ export function exportStageToDataUrl(stage: Konva.Stage): string {
 
   try {
     stage.draw();
-    return stage.toDataURL({ mimeType: 'image/png', pixelRatio: 1 });
+    const dataUrl = stage.toDataURL({ mimeType: 'image/png', pixelRatio: 1 });
+    if (!dataUrl) throw new Error(CANVAS_EXPORT_UNAVAILABLE_MESSAGE);
+    return dataUrl;
   } finally {
     visibilityState.forEach(({ node, wasVisible }) => node.visible(wasVisible));
     stage.draw();

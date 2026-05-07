@@ -119,6 +119,19 @@ describe('export helpers', () => {
     expect(stage.draw).toHaveBeenCalledTimes(2);
   });
 
+  it('rejects empty stage data URLs and restores hidden selection nodes', () => {
+    const selection = createFakeNode(true);
+    const stage = {
+      draw: vi.fn(),
+      find: vi.fn(() => [selection]),
+      toDataURL: vi.fn(() => ''),
+    } as unknown as Konva.Stage;
+
+    expect(() => exportStageToDataUrl(stage)).toThrow('Canvas is not ready for export.');
+    expect(selection.visible()).toBe(true);
+    expect(stage.draw).toHaveBeenCalledTimes(2);
+  });
+
   it('preserves export errors for copy action routing', () => {
     expect(getCopyPngErrorMessage(new Error('Canvas is not ready for export.'))).toBe(
       'Canvas is not ready for export.',

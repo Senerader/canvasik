@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import type Konva from 'konva';
 import {
+  CANVAS_EXPORT_UNAVAILABLE_MESSAGE,
   copyBlobToClipboard,
   dataUrlToBlob,
   downloadBlob,
@@ -135,7 +136,7 @@ export function EditorShell() {
 
   const exportBlob = async () => {
     const stage = stageRef.current;
-    if (!stage) throw new Error('Canvas is not ready for export.');
+    if (!stage) throw new Error(CANVAS_EXPORT_UNAVAILABLE_MESSAGE);
     return dataUrlToBlob(exportStageToDataUrl(stage));
   };
 
