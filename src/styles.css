@@ -272,6 +272,31 @@ select {
   cursor: nesw-resize;
 }
 
+@media (max-width: 520px) {
+  .editor-shell {
+    display: flex;
+    flex-direction: column;
+    overflow: auto;
+  }
+
+  .top-toolbar {
+    align-self: center;
+    left: auto;
+    margin: 12px auto 0;
+    max-width: calc(100% - 24px);
+    position: static;
+    top: auto;
+    transform: none;
+    width: calc(100% - 24px);
+  }
+
+  .canvas-viewport {
+    flex: 1;
+    min-height: 0;
+    padding: 24px 16px 40px;
+  }
+}
+
 .konva-stage {
   display: block;
   background: transparent;
