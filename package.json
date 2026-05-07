@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
-    "test": "vitest run --exclude tests/e2e/**",
+    "test": "vitest run --exclude tests/e2e/** --exclude .worktrees/**",
     "test:watch": "vitest",
     "e2e": "playwright test",
     "preview": "vite preview"
