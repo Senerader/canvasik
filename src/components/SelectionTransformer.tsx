@@ -3,23 +3,29 @@ import type Konva from 'konva';
 import { Transformer } from 'react-konva';
 import { SELECTION_TRANSFORMER_NAME } from '../features/export/exportCanvas';
 import { useCanvasStore } from '../state/canvasStore';
+import { findKonvaNodeById } from './selectionTransformerUtils';
 
 export function SelectionTransformer() {
   const transformerRef = useRef<Konva.Transformer>(null);
   const selectedObjectId = useCanvasStore((state) => state.document?.selectedObjectId ?? null);
+  const objectIds = useCanvasStore((state) => state.document?.objects.map((object) => object.id).join('|') ?? '');
 
   useEffect(() => {
-    const transformer = transformerRef.current;
-    const stage = transformer?.getStage();
-    if (!transformer || !stage || !selectedObjectId) {
-      transformer?.nodes([]);
-      return;
-    }
+    const frame = window.requestAnimationFrame(() => {
+      const transformer = transformerRef.current;
+      const stage = transformer?.getStage();
+      if (!transformer || !stage || !selectedObjectId) {
+        transformer?.nodes([]);
+        return;
+      }
 
-    const selectedNode = stage.findOne(`#${selectedObjectId}`);
-    transformer.nodes(selectedNode ? [selectedNode] : []);
-    transformer.getLayer()?.batchDraw();
-  }, [selectedObjectId]);
+      const selectedNode = findKonvaNodeById(stage, selectedObjectId);
+      transformer.nodes(selectedNode ? [selectedNode] : []);
+      transformer.getLayer()?.batchDraw();
+    });
+
+    return () => window.cancelAnimationFrame(frame);
+  }, [objectIds, selectedObjectId]);
 
   return (
     <Transformer

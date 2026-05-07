@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from './App';
 import { CanvasResizeHandles } from './components/CanvasResizeHandles';
 import { InlineTextEditor } from './components/InlineTextEditor';
+import { findKonvaNodeById } from './components/selectionTransformerUtils';
+import type Konva from 'konva';
 import { createDocument } from './domain/document';
 import { CANVAS_PRESETS } from './domain/presets';
 import { saveDocument } from './features/persistence/persistence';
@@ -636,5 +638,19 @@ describe('CanvasResizeHandles', () => {
     fireEvent(leftHandle, ignoredEvent);
     expect(onResize).toHaveBeenCalledTimes(2);
     expect(ignoredEvent.defaultPrevented).toBe(false);
+  });
+});
+
+describe('SelectionTransformer helpers', () => {
+  it('finds selected nodes with ids that are unsafe as CSS selectors', () => {
+    type NodePredicate = (node: Konva.Node) => boolean;
+    const selectedNode = { id: () => '4befbd11-013c-4202-b9d3-5222a53a245a' } as Konva.Node;
+    const stage = {
+      findOne: vi.fn((selector: string | NodePredicate) =>
+        typeof selector === 'function' && selector(selectedNode) ? selectedNode : undefined,
+      ),
+    } as Pick<Konva.Stage, 'findOne'>;
+
+    expect(findKonvaNodeById(stage, '4befbd11-013c-4202-b9d3-5222a53a245a')).toBe(selectedNode);
   });
 });
